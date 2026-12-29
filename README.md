@@ -1,12 +1,10 @@
 <p align="center">
-  <a href="https://t3.codes">
-    <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
-  </a>
+  <img src="./assets/jayzzcode/jayzzcode-192.png" width="80" height="80" alt="JayZzCode 图标" />
 </p>
 
-<h1 align="center">T3 Code（非官方中文定制版）</h1>
+<h1 align="center">JayZzCode（非官方中文定制版）</h1>
 
-> **非官方分支声明**：本仓库基于 [pingdotgg/t3code](https://github.com/pingdotgg/t3code) 源代码 fork 并进行中文文案定制，**并非官方项目**，与 T3 Tools, Inc. 无隶属、赞助或背书关系。若需对外分发或公开发布构建产物，请遵循 [TRADEMARK.md](./TRADEMARK.md) 替换名称、图标与品牌资源。
+> **非官方分支声明**：本仓库基于 [pingdotgg/t3code](https://github.com/pingdotgg/t3code) 源代码 fork 并以 **JayZzCode** 独立标识发布，**并非官方项目**，与 T3 Tools, Inc. 无隶属、赞助或背书关系。原项目源代码采用 MIT 协议；品牌与商标政策详见 [TRADEMARK.md](./TRADEMARK.md)。
 >
 > **定制内容**：默认语言设为简体中文（`zh`），保留标准开发术语，去除翻译腔，在欢迎语、占位符、空状态、提示与错误说明中融入简洁、克制、素净的文学质感（桌面端全量精校，Web 端核心与高频文案系统润色，移动端同步共享词条并精校独有重点文案）。
 
