@@ -14,6 +14,7 @@ import { mixThemePreviewBase, THEME_PREVIEW_RENDER_SPECS } from "@t3tools/shared
 
 import { SymbolView } from "../../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../../components/ui/AppText";
+import { ListRow } from "../../../../components/ui/ListRow";
 import { SegmentedControl } from "../../../../components/ui/SegmentedControl";
 import { SliderRow } from "../../../../components/ui/SliderRow";
 import { SettingsSection } from "../../components/SettingsSection";
@@ -333,6 +334,7 @@ export function ThemeAppearanceSection() {
     isReady,
     glassMaterial,
     glassOpacity,
+    openAppearanceOnboarding,
     setGlassMaterial,
     setGlassOpacity,
     setThemeIdForAppearance,
@@ -419,6 +421,16 @@ export function ThemeAppearanceSection() {
           </T>
         </Text>
       </View>
+
+      <SettingsSection>
+        <ListRow
+          disabled={!isReady}
+          icon="paintbrush"
+          label={gt`Appearance setup`}
+          description={gt`Open the first-launch appearance picker`}
+          onPress={openAppearanceOnboarding}
+        />
+      </SettingsSection>
     </View>
   );
 }

@@ -106,3 +106,7 @@ export function savePreferences(patch: Partial<Preferences>): Promise<void> {
     .then(() => t3Platform().writeCacheFile(PREFERENCES_FILE, encodePreferences(next)));
   return writes;
 }
+
+export function completeAppearanceOnboarding(): Promise<void> {
+  return savePreferences({ appearanceOnboardingCompletedAt: new Date().toISOString() });
+}

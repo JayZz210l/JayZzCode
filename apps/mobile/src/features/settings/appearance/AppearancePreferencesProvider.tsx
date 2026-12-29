@@ -1,10 +1,11 @@
-import { createContext, startTransition, use, useMemo, type ReactNode } from "react";
+import { createContext, startTransition, use, useMemo, useState, type ReactNode } from "react";
 import { AppState, Appearance, Platform, useColorScheme } from "react-native";
 
 import {
   clampGlassOpacity,
   normalizeGlassMaterial,
   resolveMobileLiquidGlassPresentation,
+  shouldShowAppearanceOnboarding,
   type MobileLiquidGlassPresentation,
 } from "@t3tools/client-runtime/liquid-glass";
 import { DEFAULT_GLASS_OPACITY, type GlassMaterial } from "@t3tools/contracts/settings";
@@ -73,6 +74,9 @@ interface AppearancePreferencesContextValue {
   readonly liquidGlass: MobileLiquidGlassPresentation;
   readonly setGlassMaterial: (value: GlassMaterial) => void;
   readonly setGlassOpacity: (value: number) => void;
+  readonly isAppearanceOnboardingOpen: boolean;
+  readonly openAppearanceOnboarding: () => void;
+  readonly completeAppearanceOnboarding: () => void;
   readonly androidNavigationStyle: AndroidNavigationStyle;
   readonly setAndroidNavigationStyle: (value: AndroidNavigationStyle) => void;
   readonly themeAppearance: MobileThemeAppearance;
@@ -273,6 +277,15 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
     [baseFontSize, codeFontSize, codeWordBreak, terminalFontSize],
   );
   const isReady = AsyncResult.isSuccess(preferencesResult);
+  const [forceAppearanceOnboardingOpen, setForceAppearanceOnboardingOpen] = useState(false);
+  const appearanceOnboardingCompletedAt =
+    storedPreferences?.appearanceOnboardingCompletedAt ?? null;
+  const isAppearanceOnboardingOpen = shouldShowAppearanceOnboarding({
+    hydrated: isReady,
+    completedAt: appearanceOnboardingCompletedAt,
+    forceOpen: forceAppearanceOnboardingOpen,
+    suppressed: process.env.EXPO_PUBLIC_SHOWCASE === "1",
+  });
   const updatePreferences = (patch: Partial<Preferences>) => {
     startTransition(() => {
       void savePreferences(patch);
@@ -330,6 +343,16 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
   const setGlassOpacity = (value: number) =>
     updatePreferences({ glassOpacity: clampGlassOpacity(value) });
 
+  const openAppearanceOnboarding = () => {
+    setForceAppearanceOnboardingOpen(true);
+  };
+
+  const completeAppearanceOnboarding = () => {
+    setForceAppearanceOnboardingOpen(false);
+    // Write immediately so forceOpen never drops a frame before completedAt commits.
+    void savePreferences({ appearanceOnboardingCompletedAt: new Date().toISOString() });
+  };
+
   const setBaseFontSize = (value: number) => {
     applyThemeRuntime({ ...currentRuntimeState(), baseFontSize: value });
     updatePreferences({ baseFontSize: value });
@@ -374,6 +397,9 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
       liquidGlass,
       setGlassMaterial,
       setGlassOpacity,
+      isAppearanceOnboardingOpen,
+      openAppearanceOnboarding,
+      completeAppearanceOnboarding,
       androidNavigationStyle,
       setAndroidNavigationStyle,
       themeAppearance,
@@ -409,6 +435,9 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
       liquidGlass,
       setGlassMaterial,
       setGlassOpacity,
+      isAppearanceOnboardingOpen,
+      openAppearanceOnboarding,
+      completeAppearanceOnboarding,
       androidNavigationStyle,
       setAndroidNavigationStyle,
       themeAppearance,

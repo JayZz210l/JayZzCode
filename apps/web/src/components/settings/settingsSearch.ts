@@ -382,6 +382,12 @@ const SETTINGS_ROWS = [
     targetId: "appearance",
   },
   {
+    id: "setting-appearance-setup",
+    title: msg("Appearance setup"),
+    to: "/settings/appearance",
+    searchTerms: [msg("first launch onboarding picker preview color mode liquid glass theme")],
+  },
+  {
     // Prefixed because the slider control already owns the `appearance-contrast` id.
     id: "setting-appearance-contrast",
     title: msg("Contrast"),
@@ -1969,6 +1975,7 @@ const SETTINGS_SUBSECTIONS = {
   "appearance-interface": {
     title: msg("Interface"),
     rows: [
+      "setting-appearance-setup",
       "setting-appearance-contrast",
       "setting-glass-material",
       "setting-glass-opacity",

@@ -1,7 +1,8 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
+import { shouldShowAppearanceOnboarding } from "@t3tools/client-runtime/liquid-glass";
 import * as Atom from "effect/reactivity/Atom";
 import { msg } from "gt-i18n";
-import { useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Platform } from "nitro-ui-core";
 import {
   createBottomTabNavigator,
@@ -27,6 +28,7 @@ import { HomeScreen } from "./features/home/HomeScreen.tsx";
 import { IssuesScreen } from "./features/issues/IssuesScreen.tsx";
 import { HardwareKeyboardCommandProvider } from "./features/keyboard/HardwareKeyboardCommandProvider.tsx";
 import { ForgeListScreen } from "./features/forge/forgeList.tsx";
+import { AppearanceScreen } from "./features/settings/AppearanceScreen.tsx";
 import { SettingsTab } from "./features/settings/SettingsTab.tsx";
 import { installIncomingShareRuntime } from "./features/sharing/incomingShareRuntime.ts";
 import { installAgentThreadRowLayout } from "./features/home/agentThreadRowLayout.ts";
@@ -38,7 +40,11 @@ import { UsageScreen } from "./features/usage/UsageScreen.tsx";
 import { WrappedScreen } from "./features/wrapped/WrappedScreen.tsx";
 import { WidgetSyncCoordinator } from "./widgets/WidgetSyncCoordinator.tsx";
 import { useMessages } from "./i18n/messages.ts";
-import { createSheetSplitNavigator } from "./navigation/createSheetSplitNavigator.tsx";
+import {
+  createSheetSplitNavigator,
+  SingleScreenStack,
+} from "./navigation/createSheetSplitNavigator.tsx";
+import { PresentedGroup } from "./navigation/createSheetStackNavigator.tsx";
 import { detailScreens } from "./navigation/detailScreens.tsx";
 import {
   NAVIGATION_TAB_LABELS,
@@ -47,6 +53,7 @@ import {
 } from "./navigation/navigationTabs.ts";
 import { routePresentation } from "./navigation/routePresentations.ts";
 import {
+  activeNavigationRouteAtom,
   attachRootNavigation,
   flushRootNavigation,
   installAppLinks,
@@ -58,7 +65,11 @@ import { SplitEmptyDetail } from "./navigation/SplitEmptyDetail.tsx";
 import { subscribeTabSplitLayout } from "./navigation/splitView.ts";
 import type { RootRoutes, TabRoutes, TabStackRoutes, UsageRoutes } from "./routes.ts";
 import { beginNewChat, restoreUnsentNewChats } from "./state/newChat.ts";
-import { preferencesAtom, preferencesLoadedAtom } from "./state/preferences.ts";
+import {
+  completeAppearanceOnboarding,
+  preferencesAtom,
+  preferencesLoadedAtom,
+} from "./state/preferences.ts";
 import { installIdleThreadPages } from "./state/threads.ts";
 import { appAtomRegistry } from "./state/registry.ts";
 import { workspaceConnections } from "./state/threadList.ts";
@@ -80,6 +91,38 @@ const TabStack = createSheetSplitNavigator<TabStackRoutes>();
 const visibleTabsKeyAtom = Atom.map(preferencesAtom, (prefs) =>
   visibleNavigationTabs(prefs.navigationTabOrder, prefs.hiddenNavigationTabs).join(","),
 ).pipe(Atom.keepAlive);
+
+const appearanceOnboardingVisibleAtom = Atom.make((get) =>
+  shouldShowAppearanceOnboarding({
+    hydrated: get(preferencesLoadedAtom),
+    completedAt: get(preferencesAtom).appearanceOnboardingCompletedAt,
+  }),
+);
+
+function AppearanceOnboardingCoordinator() {
+  const m = useMessages();
+  const shouldShow = useAtomValue(appearanceOnboardingVisibleAtom);
+  const activeRoute = useAtomValue(activeNavigationRouteAtom).name;
+  const [dismissed, setDismissed] = useState(false);
+  const dismissedRef = useRef(false);
+
+  const dismiss = () => {
+    if (dismissedRef.current) return;
+    dismissedRef.current = true;
+    setDismissed(true);
+    void completeAppearanceOnboarding();
+  };
+
+  if (dismissed || !shouldShow || activeRoute === null) return null;
+
+  return (
+    <PresentedGroup presentation="formSheet" detents={[0.75, 1]} onDismiss={dismiss}>
+      <SingleScreenStack title={m(msg("Appearance"))} headerShown>
+        <AppearanceScreen onboarding onDone={dismiss} />
+      </SingleScreenStack>
+    </PresentedGroup>
+  );
+}
 
 function ChatsTab() {
   const m = useMessages();
@@ -218,6 +261,7 @@ export function App() {
         </RootStack.Navigator>
       </NavigationContainer>
       <WelcomeCoordinator />
+      <AppearanceOnboardingCoordinator />
       <GlobalVoiceInputControl />
       <HardwareKeyboardCommandProvider />
     </RegistryContext.Provider>

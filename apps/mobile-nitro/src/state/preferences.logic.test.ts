@@ -14,6 +14,7 @@ describe("decodePreferences", () => {
     expect(DEFAULT_PREFERENCES.language).toBe("zh");
     expect(DEFAULT_PREFERENCES.glassMaterial).toBe("tinted");
     expect(DEFAULT_PREFERENCES.glassOpacity).toBe(80);
+    expect(DEFAULT_PREFERENCES.appearanceOnboardingCompletedAt).toBeNull();
     expect(DEFAULT_PREFERENCES.streamingHapticsEnabled).toBe(false);
     expect(DEFAULT_PREFERENCES.resizeImageAttachments).toBe(true);
     expect(decodePreferences(undefined)).toEqual(DEFAULT_PREFERENCES);
@@ -29,6 +30,7 @@ describe("decodePreferences", () => {
           theme: "dark",
           glassMaterial: "frosted",
           glassOpacity: 10,
+          appearanceOnboardingCompletedAt: 123,
           followUpBehavior: "later",
           projectGroupingMode: "separate",
           toolCallVisibility: "zen",
@@ -42,6 +44,7 @@ describe("decodePreferences", () => {
       theme: "dark",
       glassMaterial: "tinted",
       glassOpacity: 40,
+      appearanceOnboardingCompletedAt: null,
       followUpBehavior: "steer",
       projectGroupingMode: "separate",
       toolCallVisibility: "zen",
@@ -59,6 +62,7 @@ describe("decodePreferences", () => {
       darkThemeId: "material-you",
       glassMaterial: "clear",
       glassOpacity: 65,
+      appearanceOnboardingCompletedAt: "2026-12-29T17:30:00.000Z",
       toolCallVisibility: "hideSuccessful",
       fontId: "dm-sans",
       monoFontId: "meslo",

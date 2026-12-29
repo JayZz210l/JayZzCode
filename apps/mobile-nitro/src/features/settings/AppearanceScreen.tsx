@@ -39,6 +39,7 @@ import {
   type ThemePreference,
 } from "../../state/preferences.logic.ts";
 import { useAppearanceTypography } from "../../ui/fonts.ts";
+import { Button } from "../../ui/Button.tsx";
 import { GroupedSection } from "../../ui/Grouped.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import {
@@ -579,7 +580,10 @@ function TerminalPreview(props: { readonly fontSize: number }) {
   );
 }
 
-export function AppearanceScreen() {
+export function AppearanceScreen(props: {
+  readonly onboarding?: boolean;
+  readonly onDone?: () => void;
+}) {
   const preferences = useAtomValue(preferencesAtom);
   const preferencesLoaded = useAtomValue(preferencesLoadedAtom);
   const typography = useAppearanceTypography();
@@ -611,6 +615,33 @@ export function AppearanceScreen() {
       paddingHorizontal={20}
       background={theme.screen}
     >
+      {props.onboarding ? (
+        <View
+          key="onboarding"
+          layout={{ gap: 12, padding: 16, borderWidth: 1 }}
+          style={{ background: theme.groupedCard, borderColor: theme.border, cornerRadius: 24 }}
+        >
+          <View layout={{ gap: 4 }}>
+            <Text fontSize={20} fontWeight="bold" color={theme.foreground}>
+              {m(msg("Choose your look"))}
+            </Text>
+            <Text fontSize={14} color={theme.muted} numberOfLines={0}>
+              {m(
+                msg(
+                  "Pick a color scheme, theme, and glass style. You can change these anytime in Settings.",
+                ),
+              )}
+            </Text>
+          </View>
+          <Button
+            tone="primary"
+            fullWidth
+            label={m(msg("Done"))}
+            onPress={() => props.onDone?.()}
+          />
+        </View>
+      ) : null}
+
       <View key="mode" layout={{ gap: 8 }}>
         <SectionLabel>{m(msg("Color scheme"))}</SectionLabel>
         <View layout={{ flexDirection: "row", gap: 8 }}>

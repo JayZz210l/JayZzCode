@@ -154,6 +154,7 @@ export interface Preferences {
   readonly themeMode?: MobileThemeMode;
   readonly glassMaterial?: GlassMaterial;
   readonly glassOpacity?: number;
+  readonly appearanceOnboardingCompletedAt?: string | null;
   readonly androidNavigationStyle?: AndroidNavigationStyle;
   readonly baseFontSize?: number;
   readonly fontId?: MobileFontId;
@@ -290,6 +291,7 @@ function sanitizePreferences(parsed: Preferences): Preferences {
     themeMode?: MobileThemeMode;
     glassMaterial?: GlassMaterial;
     glassOpacity?: number;
+    appearanceOnboardingCompletedAt?: string | null;
     androidNavigationStyle?: AndroidNavigationStyle;
     baseFontSize?: number;
     fontId?: MobileFontId;
@@ -420,6 +422,13 @@ function sanitizePreferences(parsed: Preferences): Preferences {
   }
   if (typeof parsed.glassOpacity === "number" && Number.isFinite(parsed.glassOpacity)) {
     preferences.glassOpacity = clampGlassOpacity(parsed.glassOpacity);
+  }
+  if (
+    parsed.appearanceOnboardingCompletedAt === null ||
+    (typeof parsed.appearanceOnboardingCompletedAt === "string" &&
+      parsed.appearanceOnboardingCompletedAt.trim().length > 0)
+  ) {
+    preferences.appearanceOnboardingCompletedAt = parsed.appearanceOnboardingCompletedAt;
   }
   if (parsed.androidNavigationStyle === "one-ui" || parsed.androidNavigationStyle === "material") {
     preferences.androidNavigationStyle = parsed.androidNavigationStyle;

@@ -57,6 +57,25 @@ function roundTo(value: number, decimals: number): number {
   return Math.round(value * factor) / factor;
 }
 
+export interface AppearanceOnboardingVisibilityInput {
+  readonly hydrated: boolean;
+  readonly completedAt: string | null;
+  readonly forceOpen?: boolean;
+  readonly suppressed?: boolean;
+}
+
+export function shouldShowAppearanceOnboarding(
+  input: AppearanceOnboardingVisibilityInput,
+): boolean {
+  if (input.forceOpen) {
+    return true;
+  }
+  if (input.suppressed || !input.hydrated) {
+    return false;
+  }
+  return input.completedAt === null;
+}
+
 export function clampGlassOpacity(value: number): number {
   if (!Number.isFinite(value)) {
     return DEFAULT_GLASS_OPACITY;

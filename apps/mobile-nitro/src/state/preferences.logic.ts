@@ -252,6 +252,8 @@ const Preferences = Schema.Struct({
   darkThemeId: ThemeId,
   glassMaterial: GlassMaterial,
   glassOpacity: Schema.Number,
+  /** When the first-launch appearance picker was completed or dismissed. */
+  appearanceOnboardingCompletedAt: Schema.NullOr(Schema.String),
   toolCallVisibility: ToolCallVisibility,
   /** `null` follows the platform default (`system` on iOS, `dm-sans` on Android). */
   fontId: Schema.NullOr(MobileFontId),
@@ -337,6 +339,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   darkThemeId: "t3-code",
   glassMaterial: DEFAULT_GLASS_MATERIAL,
   glassOpacity: DEFAULT_GLASS_OPACITY,
+  appearanceOnboardingCompletedAt: null,
   toolCallVisibility: "showAll",
   fontId: null,
   monoFontId: "system",
@@ -479,6 +482,11 @@ export function decodePreferences(raw: string | undefined): Preferences {
       typeof record.glassOpacity === "number" && Number.isFinite(record.glassOpacity)
         ? clampGlassOpacity(record.glassOpacity)
         : DEFAULT_PREFERENCES.glassOpacity,
+    appearanceOnboardingCompletedAt: nullableFieldOr(
+      Schema.String,
+      record.appearanceOnboardingCompletedAt,
+      DEFAULT_PREFERENCES.appearanceOnboardingCompletedAt,
+    ),
     toolCallVisibility: fieldOr(
       ToolCallVisibility,
       record.toolCallVisibility,

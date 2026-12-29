@@ -357,6 +357,7 @@ it("a waiting send follows Auto balance to another machine, but not a project sw
   __setClientSettingsForTests({
     ...DEFAULT_CLIENT_SETTINGS,
     onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+    appearanceOnboardingCompletedAt: "2026-01-01T00:00:00.000Z",
     loadBalancingEnabled: true,
   });
   const connectionId = "bearer:other";
@@ -1712,6 +1713,7 @@ it("the context meter drops Claude's limit when Codex is picked, before any mess
     __setClientSettingsForTests({
       ...DEFAULT_CLIENT_SETTINGS,
       onboardingCompletedAt: "2026-01-01T00:00:00.000Z",
+      appearanceOnboardingCompletedAt: "2026-01-01T00:00:00.000Z",
       threadDetailsItems: { context: true },
     }),
   );

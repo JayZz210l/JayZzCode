@@ -48,6 +48,7 @@ import {
   republishAppShortcuts,
   recordAppShortcutNavigationState,
 } from "./features/shortcuts/appShortcutsRuntime";
+import { AppearanceOnboardingModal } from "./features/settings/appearance/AppearanceOnboardingModal";
 import {
   AppearancePreferencesProvider,
   installAppearanceRuntime,
@@ -476,6 +477,7 @@ function AppContent() {
               </NativeLayoutMetricsProvider>
             </GlobalVoiceInputControl>
             <OverlayPortalHost />
+            <AppearanceOnboardingModal />
             {hasCloudPublicConfig() ? <WelcomeAfterSignOut /> : null}
           </SafeAreaProvider>
         </KeyboardProvider>

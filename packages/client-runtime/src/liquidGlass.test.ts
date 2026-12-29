@@ -5,6 +5,7 @@ import {
   normalizeGlassMaterial,
   resolveMobileLiquidGlassPresentation,
   resolveWebLiquidGlassTokens,
+  shouldShowAppearanceOnboarding,
 } from "./liquidGlass.ts";
 
 describe("liquidGlass", () => {
@@ -142,5 +143,26 @@ describe("liquidGlass", () => {
       fallbackAlpha: 1,
       isSolid: true,
     });
+  });
+
+  it("gates first-launch appearance onboarding cleanly", () => {
+    expect(shouldShowAppearanceOnboarding({ hydrated: false, completedAt: null })).toBe(false);
+    expect(shouldShowAppearanceOnboarding({ hydrated: true, completedAt: null })).toBe(true);
+    expect(
+      shouldShowAppearanceOnboarding({ hydrated: true, completedAt: null, suppressed: true }),
+    ).toBe(false);
+    expect(
+      shouldShowAppearanceOnboarding({
+        hydrated: true,
+        completedAt: "2026-12-30T00:00:00.000Z",
+      }),
+    ).toBe(false);
+    expect(
+      shouldShowAppearanceOnboarding({
+        hydrated: false,
+        completedAt: "2026-12-30T00:00:00.000Z",
+        forceOpen: true,
+      }),
+    ).toBe(true);
   });
 });

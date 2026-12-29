@@ -25,6 +25,8 @@ import { useCustomThemes } from "../../hooks/useCustomThemes";
 import { useEnvironmentIdentificationMode } from "../../hooks/useSettings";
 import { useTheme } from "../../hooks/useTheme";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
+import { openAppearanceOnboardingDialog } from "../../appearanceOnboardingStore";
+import { Button } from "../ui/button";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
@@ -185,6 +187,16 @@ export function AppearanceSettingsPanel() {
       </SettingsSection>
 
       <SettingsSection {...subsection("appearance-interface")}>
+        <SettingsRow
+          {...searchableSetting("setting-appearance-setup")}
+          description={gt`Preview color mode, Liquid Glass, and theme in one place.`}
+          control={
+            <Button size="sm" variant="outline" onClick={openAppearanceOnboardingDialog}>
+              {gt`Open`}
+            </Button>
+          }
+        />
+
         <SettingsRow
           {...searchableSetting("setting-appearance-contrast")}
           description={gt`Adjust the contrast of colors and borders across the interface.`}
