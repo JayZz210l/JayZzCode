@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
     <meta
@@ -743,7 +743,7 @@
         <div id="boot-shell-card" aria-label="T3 Code splash screen">
           <img id="boot-shell-logo" src="/apple-touch-icon.png" alt="T3 Code" />
           <div id="boot-shell-progress" hidden>
-            <p id="boot-shell-progress-title">Finishing update</p>
+            <p id="boot-shell-progress-title">正在收尾更新</p>
             <div id="boot-shell-progress-track" aria-hidden="true">
               <div id="boot-shell-progress-step"></div>
               <div id="boot-shell-progress-done"></div>
@@ -753,7 +753,7 @@
               ><span id="boot-shell-progress-elapsed" aria-hidden="true"></span>
             </p>
             <p id="boot-shell-progress-hint" hidden>
-              This step can take a while with a lot of chat history. T3 Code opens when it's done.
+              若会话记录较多，这一步可能需要片刻；完成后便会打开。
             </p>
           </div>
         </div>
@@ -801,7 +801,7 @@
           done.style.width = `${((progress.current - 1) / progress.total) * 100}%`;
           step.style.width = `${(progress.current / progress.total) * 100}%`;
           // Only the step count is live; announcing the clock would interrupt every second.
-          const countText = `Step ${progress.current} of ${progress.total}`;
+          const countText = `第 ${progress.current} / ${progress.total} 步`;
           if (count.textContent !== countText) count.textContent = countText;
           elapsedLabel.textContent = elapsed >= 3000 ? ` · ${formatElapsed(elapsed)}` : "";
           hint.hidden = !progress.long && elapsed < 15000;
