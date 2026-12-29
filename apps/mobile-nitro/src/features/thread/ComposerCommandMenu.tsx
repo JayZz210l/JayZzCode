@@ -118,7 +118,8 @@ import {
 } from "../../state/threads.ts";
 import { fileIconName, Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
-import { type Theme, useTheme } from "../../ui/theme.ts";
+import { useLiquidGlassPresentation } from "../../ui/GlassSurface.tsx";
+import { colorWithAlpha, type Theme, useTheme } from "../../ui/theme.ts";
 import { showAlert } from "../../ui/uikit.ts";
 import { useComposerLocalCommands } from "./composerLocalCommands.ts";
 
@@ -857,6 +858,8 @@ function MenuPopover(props: {
   readonly onAddSecret: (() => void) | null;
 }) {
   const theme = useTheme();
+  const liquidGlass = useLiquidGlassPresentation();
+  const useNativeGlass = liquidGlass.useNativeGlass && liquidGlass.effect !== "none";
   const m = useMessages();
   const navigation = useNavigation<StackNavigationProp<DetailRoutes>>();
   const { trigger } = props;
@@ -1085,21 +1088,28 @@ function MenuPopover(props: {
     <View
       style={{
         cornerRadius: 16,
-        ...(Platform.OS === "android"
-          ? { background: theme.glassFallback, borderWidth: 1, borderColor: theme.border }
-          : {}),
+        ...(useNativeGlass
+          ? {}
+          : {
+              background: colorWithAlpha(
+                theme.glassFallback,
+                liquidGlass.isSolid || Platform.OS === "android" ? 1 : liquidGlass.fallbackAlpha,
+              ),
+              borderColor: theme.border,
+            }),
       }}
-      layout={{ overflow: "hidden" }}
+      layout={useNativeGlass ? { overflow: "hidden" } : { overflow: "hidden", borderWidth: 1 }}
     >
-      {Platform.OS === "android" ? null : (
+      {useNativeGlass ? (
         <LiquidGlassView
-          effect="clear"
-          tintColor={theme.glassSurface}
+          effect={liquidGlass.effect}
+          tintColor={colorWithAlpha(theme.glassSurface, liquidGlass.tintAlpha)}
+          colorScheme={theme.appearance}
           interactive={false}
           isUserInteractionEnabled={false}
           layout={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
         />
-      )}
+      ) : null}
       {label === null ? null : (
         <Text
           fontSize={11}

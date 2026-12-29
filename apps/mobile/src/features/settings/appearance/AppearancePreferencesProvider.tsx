@@ -1,7 +1,15 @@
 import { createContext, startTransition, use, useMemo, type ReactNode } from "react";
 import { AppState, Appearance, Platform, useColorScheme } from "react-native";
 
+import {
+  clampGlassOpacity,
+  normalizeGlassMaterial,
+  resolveMobileLiquidGlassPresentation,
+  type MobileLiquidGlassPresentation,
+} from "@t3tools/client-runtime/liquid-glass";
+import { DEFAULT_GLASS_OPACITY, type GlassMaterial } from "@t3tools/contracts/settings";
 import { manufacturer } from "expo-device";
+import { isGlassEffectAPIAvailable } from "expo-glass-effect";
 import {
   resolveAndroidNavigationStyle,
   type AndroidNavigationStyle,
@@ -60,6 +68,11 @@ interface AppearancePreferencesContextValue {
   readonly themeId: MobileThemeId;
   readonly themeIds: MobileThemeIds;
   readonly themeMode: MobileThemeMode;
+  readonly glassMaterial: GlassMaterial;
+  readonly glassOpacity: number;
+  readonly liquidGlass: MobileLiquidGlassPresentation;
+  readonly setGlassMaterial: (value: GlassMaterial) => void;
+  readonly setGlassOpacity: (value: number) => void;
   readonly androidNavigationStyle: AndroidNavigationStyle;
   readonly setAndroidNavigationStyle: (value: AndroidNavigationStyle) => void;
   readonly themeAppearance: MobileThemeAppearance;
@@ -224,6 +237,22 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
   );
   const themeMode = normalizeMobileThemeMode(storedPreferences?.themeMode);
   const themeAppearance = themeMode === "system" ? systemColorScheme : themeMode;
+  const glassMaterial = normalizeGlassMaterial(storedPreferences?.glassMaterial);
+  const glassOpacity =
+    storedPreferences?.glassOpacity === undefined
+      ? DEFAULT_GLASS_OPACITY
+      : clampGlassOpacity(storedPreferences.glassOpacity);
+  const supportsNativeGlass = Platform.OS === "ios" && isGlassEffectAPIAvailable();
+  const liquidGlass = useMemo(
+    () =>
+      resolveMobileLiquidGlassPresentation({
+        material: glassMaterial,
+        opacity: glassOpacity,
+        isDark: themeAppearance === "dark",
+        supportsNativeGlass,
+      }),
+    [glassMaterial, glassOpacity, themeAppearance, supportsNativeGlass],
+  );
   const resolvedThemeIds = resolveMobileThemeIds(storedPreferences ?? {});
   const themeIds = useMemo<MobileThemeIds>(
     () => ({ light: resolvedThemeIds.light, dark: resolvedThemeIds.dark }),
@@ -295,6 +324,12 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
   const setAndroidNavigationStyle = (value: AndroidNavigationStyle) =>
     updatePreferences({ androidNavigationStyle: value });
 
+  const setGlassMaterial = (value: GlassMaterial) =>
+    updatePreferences({ glassMaterial: normalizeGlassMaterial(value) });
+
+  const setGlassOpacity = (value: number) =>
+    updatePreferences({ glassOpacity: clampGlassOpacity(value) });
+
   const setBaseFontSize = (value: number) => {
     applyThemeRuntime({ ...currentRuntimeState(), baseFontSize: value });
     updatePreferences({ baseFontSize: value });
@@ -334,6 +369,11 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
       themeId,
       themeIds,
       themeMode,
+      glassMaterial,
+      glassOpacity,
+      liquidGlass,
+      setGlassMaterial,
+      setGlassOpacity,
       androidNavigationStyle,
       setAndroidNavigationStyle,
       themeAppearance,
@@ -364,6 +404,11 @@ export function AppearancePreferencesProvider(props: { readonly children: ReactN
       themeId,
       themeIds,
       themeMode,
+      glassMaterial,
+      glassOpacity,
+      liquidGlass,
+      setGlassMaterial,
+      setGlassOpacity,
       androidNavigationStyle,
       setAndroidNavigationStyle,
       themeAppearance,

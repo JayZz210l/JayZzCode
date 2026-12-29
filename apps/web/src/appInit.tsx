@@ -3,6 +3,7 @@ import {
   scopeProjectRef,
   scopeThreadRef,
 } from "@t3tools/client-runtime/environment";
+import { resolveWebLiquidGlassTokens } from "@t3tools/client-runtime/liquid-glass";
 import type { ScopedThreadRef } from "@t3tools/contracts/environment";
 import type { ClientSettings } from "@t3tools/contracts/settings";
 import { createBrowserHistory, createHashHistory } from "@tanstack/react-router";
@@ -87,6 +88,52 @@ function startClientAppearance(): void {
   const root = document.documentElement;
   let applied: ClientSettings | null = null;
   let appliedSeparateFonts: boolean | null = null;
+  let appliedGlassSignature: string | null = null;
+  const reducedTransparencyQuery =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-transparency: reduce)")
+      : null;
+  const highContrastQuery =
+    typeof window.matchMedia === "function" ? window.matchMedia("(prefers-contrast: more)") : null;
+
+  const applyGlass = () => {
+    const settings = getClientSettings();
+    const isDark = root.classList.contains("dark");
+    const windowActive = document.hasFocus() && !document.hidden;
+    const reducedTransparency = reducedTransparencyQuery?.matches ?? false;
+    const highContrast = highContrastQuery?.matches ?? false;
+    const tokens = resolveWebLiquidGlassTokens({
+      material: settings.glassMaterial,
+      opacity: settings.glassOpacity,
+      isDark,
+      windowActive,
+      reducedTransparency,
+      highContrast,
+    });
+    const signature = [
+      tokens.effectiveMaterial,
+      windowActive,
+      tokens.opacityPercent,
+      tokens.blurPx,
+      tokens.saturation,
+      tokens.brightness,
+      tokens.rimOpacity,
+      tokens.shadowStrength,
+      tokens.backdropFilterCss,
+    ].join("|");
+    if (signature === appliedGlassSignature) return;
+    appliedGlassSignature = signature;
+    root.dataset.glassMaterial = tokens.effectiveMaterial;
+    root.dataset.windowActive = windowActive ? "true" : "false";
+    root.style.setProperty("--glass-opacity", `${tokens.opacityPercent}%`);
+    root.style.setProperty("--glass-blur", `${tokens.blurPx}px`);
+    root.style.setProperty("--glass-saturation", String(tokens.saturation));
+    root.style.setProperty("--glass-brightness", String(tokens.brightness));
+    root.style.setProperty("--glass-rim-opacity", String(tokens.rimOpacity));
+    root.style.setProperty("--glass-shadow-strength", String(tokens.shadowStrength));
+    root.style.setProperty("--glass-backdrop-filter", tokens.backdropFilterCss);
+  };
+
   const apply = () => {
     const settings = getClientSettings();
     const previous = applied;
@@ -110,15 +157,11 @@ function startClientAppearance(): void {
     if (previous?.appearanceContrast !== settings.appearanceContrast) {
       applyAppearanceContrast(root, settings.appearanceContrast);
     }
-    if (previous?.glassOpacity !== settings.glassOpacity) {
-      root.style.setProperty("--glass-opacity", `${settings.glassOpacity}%`);
-      if (settings.glassOpacity === 100) {
-        root.style.setProperty("--glass-blur", "0px");
-        root.style.setProperty("--glass-backdrop-filter", "none");
-      } else {
-        root.style.removeProperty("--glass-blur");
-        root.style.removeProperty("--glass-backdrop-filter");
-      }
+    if (
+      previous?.glassMaterial !== settings.glassMaterial ||
+      previous?.glassOpacity !== settings.glassOpacity
+    ) {
+      applyGlass();
     }
     if (
       previous?.fontFamilySans !== settings.fontFamilySans ||
@@ -144,7 +187,91 @@ function startClientAppearance(): void {
   };
   subscribeClientSettings(apply);
   subscribeLocalStorageKey(TYPOGRAPHY_ADVANCED_STORAGE_KEY, apply);
+  new MutationObserver(applyGlass).observe(root, {
+    attributes: true,
+    attributeFilter: ["class"],
+  });
+  reducedTransparencyQuery?.addEventListener("change", applyGlass);
+  highContrastQuery?.addEventListener("change", applyGlass);
+  window.addEventListener("focus", applyGlass);
+  window.addEventListener("blur", applyGlass);
+  document.addEventListener("visibilitychange", applyGlass);
   apply();
+}
+
+const LIQUID_GLASS_SPECULAR_SELECTOR =
+  ".liquid-glass-pill, .liquid-glass-header-pill, .liquid-glass-dock, .liquid-glass-island, .liquid-glass-sheet, .dialog-glass, .dropdown-glass";
+
+/** Tracks the pointer across only the active Liquid Glass surface with rAF coalescing (zero idle work). */
+function startLiquidGlassPointerSpecular(): void {
+  const root = document.documentElement;
+  const reducedMotionQuery =
+    typeof window.matchMedia === "function"
+      ? window.matchMedia("(prefers-reduced-motion: reduce)")
+      : null;
+  let activeElement: HTMLElement | null = null;
+  let rafId: number | null = null;
+  let pending: { target: EventTarget | null; clientX: number; clientY: number } | null = null;
+
+  const isDisabled = () =>
+    (reducedMotionQuery?.matches ?? false) || root.dataset.glassMaterial === "standard";
+
+  const clear = () => {
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+    pending = null;
+    if (activeElement !== null) {
+      activeElement.style.setProperty("--lg-hover", "0");
+      activeElement = null;
+    }
+  };
+
+  const flush = () => {
+    rafId = null;
+    const next = pending;
+    pending = null;
+    if (next === null || isDisabled()) {
+      clear();
+      return;
+    }
+    const element =
+      next.target instanceof Element
+        ? next.target.closest<HTMLElement>(LIQUID_GLASS_SPECULAR_SELECTOR)
+        : null;
+    if (element !== activeElement) {
+      if (activeElement !== null) {
+        activeElement.style.setProperty("--lg-hover", "0");
+      }
+      activeElement = element;
+    }
+    if (element !== null) {
+      const rect = element.getBoundingClientRect();
+      element.style.setProperty("--lg-x", `${Math.round(next.clientX - rect.left)}px`);
+      element.style.setProperty("--lg-y", `${Math.round(next.clientY - rect.top)}px`);
+      element.style.setProperty("--lg-hover", "1");
+    }
+  };
+
+  const onPointerMove = (event: PointerEvent) => {
+    if (event.pointerType === "touch") return;
+    if (isDisabled()) {
+      if (activeElement !== null || rafId !== null) clear();
+      return;
+    }
+    pending = { target: event.target, clientX: event.clientX, clientY: event.clientY };
+    if (rafId === null) {
+      rafId = window.requestAnimationFrame(flush);
+    }
+  };
+
+  document.addEventListener("pointermove", onPointerMove, { passive: true });
+  root.addEventListener("pointerleave", clear, { passive: true });
+  window.addEventListener("blur", clear);
+  reducedMotionQuery?.addEventListener("change", (event) => {
+    if (event.matches) clear();
+  });
 }
 
 function readOpenThreadRef(router: AppRouter): ScopedThreadRef | null {
@@ -307,6 +434,7 @@ export function startAppServices(): AppRouter {
   guardDomAgainstPageTranslation();
 
   startClientAppearance();
+  startLiquidGlassPointerSpecular();
   startI18n();
   if (isElectron && !isLocalEnvironmentDisabled()) {
     const writeConnectionLabel = async () => {

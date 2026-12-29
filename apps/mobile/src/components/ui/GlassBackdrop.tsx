@@ -5,12 +5,15 @@ import { useAppearancePreferences } from "../../features/settings/appearance/App
 import { themeColorWithAlpha } from "../../lib/mobileTheme";
 
 export function GlassBackdrop(props: { readonly fallbackColor?: ColorValue }) {
-  const { themeAppearance, themeVariables } = useAppearancePreferences();
-  const supportsBlur = Platform.OS === "ios";
+  const { themeAppearance, themeVariables, liquidGlass } = useAppearancePreferences();
+  const supportsBlur =
+    Platform.OS === "ios" && !liquidGlass.isSolid && liquidGlass.blurIntensity > 0;
   const color = props.fallbackColor ?? themeVariables["--color-glass-fallback"];
   const colorStyle = {
     backgroundColor:
-      supportsBlur || typeof color !== "string" ? color : themeColorWithAlpha(color, 1),
+      typeof color !== "string"
+        ? color
+        : themeColorWithAlpha(color, supportsBlur ? liquidGlass.fallbackAlpha : 1),
   };
 
   return (
@@ -18,7 +21,7 @@ export function GlassBackdrop(props: { readonly fallbackColor?: ColorValue }) {
       {supportsBlur ? (
         <BlurView
           pointerEvents="none"
-          intensity={80}
+          intensity={liquidGlass.blurIntensity}
           tint={themeAppearance === "dark" ? "dark" : "default"}
           style={StyleSheet.absoluteFill}
         />

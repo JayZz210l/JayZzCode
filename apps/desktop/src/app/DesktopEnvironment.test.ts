@@ -2,8 +2,10 @@ import * as NodePath from "@effect/platform-node/NodePath";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { assert, describe, it } from "@effect/vitest";
 import * as Effect from "effect/Effect";
+import * as FileSystem from "effect/FileSystem";
 import * as Layer from "effect/Layer";
 import * as Option from "effect/Option";
+import * as Path from "effect/Path";
 
 import * as DesktopEnvironment from "./DesktopEnvironment.ts";
 import * as DesktopConfig from "./DesktopConfig.ts";
@@ -96,5 +98,40 @@ describe("DesktopEnvironment", () => {
 
       assert.equal(environment.appDataDirectory, "/home/alice/.config");
     }),
+  );
+
+  it.effect(
+    "resolves appDisplayVersion from env or packaged package.json without altering appVersion",
+    () =>
+      Effect.scoped(
+        Effect.gen(function* () {
+          const fs = yield* FileSystem.FileSystem;
+          const path = yield* Path.Path;
+          const tempDir = yield* fs.makeTempDirectoryScoped({ prefix: "jayzzcode-env-version-" });
+          yield* fs.writeFileString(
+            path.join(tempDir, "package.json"),
+            JSON.stringify({ version: "0.1.18", jayzzcodeDisplayVersion: "0.1.18.1" }),
+          );
+
+          const packaged = yield* makeEnvironment({
+            isPackaged: true,
+            appPath: tempDir,
+            appVersion: "0.1.18",
+          });
+          assert.equal(packaged.appVersion, "0.1.18");
+          assert.equal(packaged.appDisplayVersion, "0.1.18.1");
+
+          const fromEnv = yield* makeEnvironment(
+            { isPackaged: false, appVersion: "0.1.18" },
+            { APP_DISPLAY_VERSION: "0.1.18.2" },
+          );
+          assert.equal(fromEnv.appVersion, "0.1.18");
+          assert.equal(fromEnv.appDisplayVersion, "0.1.18.2");
+
+          const fallback = yield* makeEnvironment({ isPackaged: false, appVersion: "0.1.18" });
+          assert.equal(fallback.appVersion, "0.1.18");
+          assert.equal(fallback.appDisplayVersion, "0.1.18");
+        }),
+      ).pipe(Effect.provide(NodeServices.layer)),
   );
 });

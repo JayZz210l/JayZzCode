@@ -389,6 +389,12 @@ const SETTINGS_ROWS = [
     searchTerms: [msg("colors borders interface")],
   },
   {
+    id: "setting-glass-material",
+    title: msg("Liquid Glass style"),
+    to: "/settings/appearance",
+    searchTerms: [msg("liquid glass clear tinted standard material frosted blur transparency")],
+  },
+  {
     // Prefixed because the slider control already owns the `glass-opacity` id.
     id: "setting-glass-opacity",
     title: msg("Glass opacity"),
@@ -1964,6 +1970,7 @@ const SETTINGS_SUBSECTIONS = {
     title: msg("Interface"),
     rows: [
       "setting-appearance-contrast",
+      "setting-glass-material",
       "setting-glass-opacity",
       "shared-panel-width",
       "chat-width",

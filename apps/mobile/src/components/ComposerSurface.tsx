@@ -15,7 +15,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { useAdaptiveWorkspaceLayout } from "../features/layout/AdaptiveWorkspaceLayout";
 import { useSidebarWorkspaceTabs } from "../features/layout/workspace/useSystemWorkspaceTabBar";
-import { useAndroidFloatingTabs } from "../features/settings/appearance/AppearancePreferencesProvider";
+import {
+  useAndroidFloatingTabs,
+  useAppearancePreferences,
+} from "../features/settings/appearance/AppearancePreferencesProvider";
 import { compactEditorInsets } from "../features/threads/compactEditorInsets";
 import {
   useDeviceType,
@@ -196,6 +199,7 @@ export function ComposerSurface(props: {
   readonly tone?: "warning";
 }) {
   const colors = useUniwindTheme();
+  const { liquidGlass } = useAppearancePreferences();
   const targetBorderRadius =
     typeof props.style.borderRadius === "number" ? props.style.borderRadius : 0;
   const shouldAnimate = props.animateLayout !== false && Platform.OS !== "android";
@@ -232,7 +236,7 @@ export function ComposerSurface(props: {
         chrome="none"
         fallbackColor={colors["--color-composer-surface"]}
         fallbackClassName="border border-composer-border"
-        glassEffectStyle="regular"
+        glassEffectStyle={liquidGlass.effect}
         pointerEvents="none"
         tintColor="transparent"
         layout={layoutTransition}

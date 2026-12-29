@@ -243,6 +243,7 @@ function buildTheme(themeId: ThemeId, appearance: MobileThemeAppearance) {
     inputBorder: v["--color-input-border"],
     glassFallback: v["--color-glass-fallback"],
     glassSurface: v["--color-glass-surface"],
+    glassTint: v["--color-glass-tint"],
     cardAlt: v["--color-card-alt"],
     subtleStrong: v["--color-subtle-strong"],
     splitSelection: themeColorWithAlpha(

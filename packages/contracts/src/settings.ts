@@ -166,7 +166,11 @@ export const GlassOpacity = Schema.Int.check(
   }),
 );
 export type GlassOpacity = typeof GlassOpacity.Type;
-const DEFAULT_GLASS_OPACITY: GlassOpacity = 80;
+export const DEFAULT_GLASS_OPACITY: GlassOpacity = 80;
+
+export const GlassMaterial = Schema.Literals(["clear", "tinted", "standard"]);
+export type GlassMaterial = typeof GlassMaterial.Type;
+export const DEFAULT_GLASS_MATERIAL: GlassMaterial = "tinted";
 
 export const MIN_APPEARANCE_CONTRAST = 50;
 export const MAX_APPEARANCE_CONTRAST = 200;
@@ -547,6 +551,9 @@ export const ClientSettingsSchema = Schema.Struct({
   diffLayout: DiffLayout.pipe(Schema.withDecodingDefault(Effect.succeed(DEFAULT_DIFF_LAYOUT))),
   environmentIdentificationMode: EnvironmentIdentificationMode.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_ENVIRONMENT_IDENTIFICATION_MODE)),
+  ),
+  glassMaterial: GlassMaterial.pipe(
+    Schema.withDecodingDefault(Effect.succeed(DEFAULT_GLASS_MATERIAL)),
   ),
   glassOpacity: GlassOpacity.pipe(
     Schema.withDecodingDefault(Effect.succeed(DEFAULT_GLASS_OPACITY)),

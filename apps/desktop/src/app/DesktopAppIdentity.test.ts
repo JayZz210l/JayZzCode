@@ -175,4 +175,34 @@ describe("DesktopAppIdentity", () => {
       { calls },
     );
   });
+
+  it.effect(
+    "reports appDisplayVersion in the About panel while keeping appVersion semver-clean",
+    () => {
+      const calls: ElectronAppCalls = {
+        setAboutPanelOptions: [],
+        setDockIcon: [],
+        setName: [],
+      };
+
+      return withIdentity(
+        Effect.gen(function* () {
+          const environment = yield* DesktopEnvironment.DesktopEnvironment;
+          const identity = yield* DesktopAppIdentity.DesktopAppIdentity;
+          yield* identity.configure;
+
+          assert.strictEqual(environment.appVersion, "0.1.18");
+          assert.strictEqual(environment.appDisplayVersion, "0.1.18.1");
+          assert.strictEqual(calls.setAboutPanelOptions[0]?.applicationVersion, "0.1.18.1");
+        }),
+        {
+          calls,
+          environment: {
+            appVersion: "0.1.18",
+            appDisplayVersion: "0.1.18.1",
+          },
+        },
+      );
+    },
+  );
 });

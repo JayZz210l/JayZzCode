@@ -54,6 +54,10 @@ const ElectronWindowCreateOptions = Schema.Struct({
   frame: Schema.NullOr(Schema.Boolean),
   transparent: Schema.NullOr(Schema.Boolean),
   backgroundColor: Schema.NullOr(Schema.String),
+  vibrancy: Schema.optional(Schema.NullOr(Schema.Literals(["under-window", "sidebar"]))),
+  visualEffectState: Schema.optional(
+    Schema.NullOr(Schema.Literals(["followWindow", "active", "inactive"])),
+  ),
   webPreferences: Schema.Struct({
     preload: Schema.NullOr(Schema.String),
     partition: Schema.NullOr(Schema.String),
@@ -245,6 +249,16 @@ export const make = Effect.gen(function* () {
         frame: options.frame ?? null,
         transparent: options.transparent ?? null,
         backgroundColor: options.backgroundColor ?? null,
+        vibrancy:
+          options.vibrancy === "under-window" || options.vibrancy === "sidebar"
+            ? options.vibrancy
+            : null,
+        visualEffectState:
+          options.visualEffectState === "followWindow" ||
+          options.visualEffectState === "active" ||
+          options.visualEffectState === "inactive"
+            ? options.visualEffectState
+            : null,
         webPreferences: {
           preload: webPreferences?.preload ?? null,
           partition: webPreferences?.partition ?? null,

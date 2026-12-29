@@ -170,7 +170,8 @@ import { Icon } from "../../ui/Icon.tsx";
 import { MenuOverlay } from "../../ui/MenuButton.tsx";
 import { ActivityIndicator } from "../../ui/ActivityIndicator.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
-import { useTheme } from "../../ui/theme.ts";
+import { useLiquidGlassPresentation } from "../../ui/GlassSurface.tsx";
+import { colorWithAlpha, useTheme } from "../../ui/theme.ts";
 import { showAlert } from "../../ui/uikit.ts";
 import { openAttachment } from "../files/openAttachment.ts";
 import { AttachButton, AttachmentStrip, CompactAttachments } from "./AttachmentStrip.tsx";
@@ -391,32 +392,46 @@ function SendButton(props: {
 /** apps/mobile's surface: untinted glass on iOS; elevated card surface + border on Android. */
 function ComposerSurface(props: { readonly radius: number; readonly children: React.ReactNode }) {
   const theme = useTheme();
+  const liquidGlass = useLiquidGlassPresentation();
+  const useNativeGlass = liquidGlass.useNativeGlass && liquidGlass.effect !== "none";
   return (
     <View
+      layout={useNativeGlass ? undefined : { borderWidth: 1 }}
       style={{
         cornerRadius: props.radius,
-        ...(Platform.OS === "android"
+        ...(useNativeGlass
           ? {
-              background: theme.composerSurface,
-              borderWidth: 1,
-              borderColor: theme.composerBorder,
+              boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 28, color: theme.composerShadow }],
             }
           : {
-              boxShadow: [{ offsetX: 0, offsetY: 6, blurRadius: 28, color: theme.composerShadow }],
+              background: colorWithAlpha(
+                theme.composerSurface,
+                liquidGlass.isSolid || Platform.OS === "android" ? 1 : liquidGlass.fallbackAlpha,
+              ),
+              borderColor: theme.composerBorder,
+              ...(Platform.OS === "android"
+                ? {}
+                : {
+                    boxShadow: [
+                      { offsetX: 0, offsetY: 6, blurRadius: 28, color: theme.composerShadow },
+                    ],
+                  }),
             }),
       }}
     >
       <View style={{ cornerRadius: props.radius }} layout={{ overflow: "hidden" }}>
         {/* Rounded itself so UIKit draws the glass rim along the pill; a square glass
             clipped by its parent loses the rim and reads as a flat fill. */}
-        {Platform.OS === "android" ? null : (
+        {useNativeGlass ? (
           <LiquidGlassView
+            effect={liquidGlass.effect}
+            colorScheme={theme.appearance}
             interactive={false}
             isUserInteractionEnabled={false}
             style={{ cornerRadius: props.radius }}
             layout={{ position: "absolute", top: 0, left: 0, right: 0, bottom: 0 }}
           />
-        )}
+        ) : null}
         {props.children}
       </View>
     </View>

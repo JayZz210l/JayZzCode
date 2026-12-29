@@ -416,6 +416,8 @@ export default defineConfig(({ command, mode }) => {
     (command === "build" && !builtDev
       ? resolveTaggedSourceVersion(`${import.meta.dirname}/../..`, pkg.version)
       : pkg.version);
+  const configuredAppDisplayVersion =
+    process.env.APP_DISPLAY_VERSION?.trim() || configuredAppVersion;
   return {
     run: {
       tasks: {
@@ -499,6 +501,7 @@ export default defineConfig(({ command, mode }) => {
       ),
       "import.meta.env.VITE_RELEASE_CHANNEL": JSON.stringify(configuredReleaseChannel),
       "import.meta.env.APP_VERSION": JSON.stringify(configuredAppVersion),
+      "import.meta.env.APP_DISPLAY_VERSION": JSON.stringify(configuredAppDisplayVersion),
     },
     resolve: {
       tsconfigPaths: true,

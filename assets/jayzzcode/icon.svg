@@ -1,42 +1,24 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
   <defs>
-    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#111629"/>
-      <stop offset="65%" stop-color="#19233f"/>
-      <stop offset="100%" stop-color="#273659"/>
+    <linearGradient id="bg" x1="0.15" y1="0" x2="0.85" y2="1">
+      <stop offset="0%" stop-color="#17191f"/>
+      <stop offset="48%" stop-color="#0b0c10"/>
+      <stop offset="100%" stop-color="#050608"/>
     </linearGradient>
-    <radialGradient id="glow" cx="50%" cy="62%" r="52%">
-      <stop offset="0%" stop-color="#6b96d6" stop-opacity="0.28"/>
-      <stop offset="100%" stop-color="#111629" stop-opacity="0"/>
+    <radialGradient id="topGlow" cx="50%" cy="0%" r="72%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.12"/>
+      <stop offset="56%" stop-color="#ffffff" stop-opacity="0.02"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
     </radialGradient>
-    <linearGradient id="moon" x1="0.2" y1="0.1" x2="0.85" y2="0.9">
-      <stop offset="0%" stop-color="#f7f9ff"/>
-      <stop offset="100%" stop-color="#cfdcf2"/>
+    <linearGradient id="mark" x1="0.2" y1="0.1" x2="0.85" y2="0.9">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="100%" stop-color="#e8ecf4"/>
     </linearGradient>
-    <mask id="crescent-cut">
-      <rect width="1024" height="1024" fill="white"/>
-      <circle cx="578" cy="430" r="218" fill="black"/>
-    </mask>
   </defs>
-
-  <!-- Deep twilight background -->
-  <rect width="1024" height="1024" fill="url(#sky)"/>
-  <rect width="1024" height="1024" fill="url(#glow)"/>
-
-  <!-- Delicate horizon ring line -->
-  <circle cx="512" cy="512" r="356" fill="none" stroke="#9db9e8" stroke-opacity="0.14" stroke-width="6"/>
-
-  <!-- Minimalist crescent moon -->
-  <circle cx="496" cy="512" r="264" fill="url(#moon)" mask="url(#crescent-cut)"/>
-
-  <!-- Clean geometric fountain-pen nib inside the quiet hollow -->
-  <g transform="translate(592, 468) rotate(32)">
-    <path d="M0,-128 L72,22 L42,102 L-42,102 L-72,22 Z" fill="#eef3fc"/>
-    <rect x="-46" y="108" width="92" height="24" rx="10" fill="#8db7eb"/>
-    <line x1="0" y1="-128" x2="0" y2="-18" stroke="#18223d" stroke-width="11" stroke-linecap="round"/>
-    <circle cx="0" cy="-12" r="18" fill="#18223d"/>
+  <rect width="1024" height="1024" fill="url(#bg)"/>
+  <rect width="1024" height="1024" fill="url(#topGlow)"/>
+  <g fill="url(#mark)">
+    <path d="M 472 162 C 456 322, 322 456, 162 472 C 276 482, 358 518, 404 574 L 574 404 C 518 358, 482 276, 472 162 Z"/>
+    <path d="M 552 862 C 568 702, 702 568, 862 552 C 748 542, 666 506, 620 450 L 450 620 C 506 666, 542 748, 552 862 Z"/>
   </g>
-
-  <!-- Single quiet pale-cyan star -->
-  <circle cx="718" cy="288" r="18" fill="#a8cbff"/>
 </svg>

@@ -1,5 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { ToolCallVisibility } from "@t3tools/contracts/settings";
+import { GLASS_MATERIAL_OPTIONS } from "@t3tools/client-runtime/liquid-glass";
+import {
+  MAX_GLASS_OPACITY,
+  MIN_GLASS_OPACITY,
+  type GlassMaterial,
+  type ToolCallVisibility,
+} from "@t3tools/contracts/settings";
 import {
   getMobileThemePreviewColors,
   MOBILE_THEME_OPTIONS,
@@ -43,6 +49,7 @@ import {
 import { MenuOverlay } from "../../ui/MenuButton.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { ScrollPage } from "../../ui/ScrollPage.tsx";
+import { SegmentedControl } from "../../ui/SegmentedControl.tsx";
 import { type Theme, themeFor, useTheme } from "../../ui/theme.ts";
 import { ChoiceRow, Note, ToggleRow } from "./controls.tsx";
 
@@ -51,6 +58,12 @@ const MODES: ReadonlyArray<{ readonly id: ThemePreference; readonly label: strin
   { id: "light", label: msg({ context: "light appearance" })`Light` },
   { id: "dark", label: msg({ context: "dark appearance" })`Dark` },
 ];
+
+const GLASS_MATERIAL_LABELS: Readonly<Record<GlassMaterial, string | Msg>> = {
+  clear: msg({ context: "liquid glass material style" })`Clear`,
+  tinted: msg({ context: "liquid glass material style" })`Tinted`,
+  standard: msg({ context: "liquid glass material style" })`Standard`,
+};
 
 const THEME_NAMES: Readonly<Record<string, string | Msg>> = {
   grove: msg({ context: "color theme name" })`Grove`,
@@ -629,6 +642,39 @@ export function AppearanceScreen() {
             ))}
           </View>
         ))}
+      </View>
+
+      <View key="liquid-glass" layout={{ gap: 8 }}>
+        <SectionLabel>{m(msg("Liquid Glass"))}</SectionLabel>
+        <SegmentedControl
+          options={GLASS_MATERIAL_OPTIONS.map((value) => ({
+            value,
+            label: m(GLASS_MATERIAL_LABELS[value]),
+          }))}
+          selected={preferences.glassMaterial}
+          onSelect={(glassMaterial) => void savePreferences({ glassMaterial })}
+        />
+        {preferences.glassMaterial !== "standard" ? (
+          <GroupedSection>
+            <FontSizeSliderRow
+              icon="slider.horizontal.3"
+              label={m(msg("Opacity"))}
+              min={MIN_GLASS_OPACITY}
+              max={MAX_GLASS_OPACITY}
+              step={5}
+              value={preferences.glassOpacity}
+              valueLabel={m(msg`${{ percent: preferences.glassOpacity }}%`)}
+              onChange={(glassOpacity) => void savePreferences({ glassOpacity })}
+            />
+          </GroupedSection>
+        ) : null}
+        <Note>
+          {m(
+            msg(
+              "Clear keeps glass lighter and more transparent. Tinted increases frost and readability. Standard uses solid surfaces.",
+            ),
+          )}
+        </Note>
       </View>
 
       {belowFoldReady ? (

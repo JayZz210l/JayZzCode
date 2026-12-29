@@ -135,8 +135,8 @@ function errorDescriptionClampClass(
 
 const toastCornerDismissClass = "absolute z-20 -top-1.5 -right-1.5";
 const toastCornerOrbClass = cn(
-  "inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-border/60 bg-popover/92 text-muted-foreground shadow-sm outline-none backdrop-blur-sm",
-  "transition-[color,background-color,box-shadow] hover:bg-popover hover:text-foreground",
+  "glass-backdrop inline-flex size-6 shrink-0 cursor-pointer items-center justify-center rounded-full border border-[var(--glass-border-outer)] bg-popover/85 text-muted-foreground shadow-sm outline-none",
+  "transition-[color,background-color,box-shadow,scale] duration-200 ease-[var(--ease-spring)] hover:bg-popover hover:text-foreground active:scale-95",
   "focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background",
 );
 
@@ -702,7 +702,7 @@ function Toasts({ position }: { position: ToastPosition }) {
           return (
             <Toast.Root
               className={cn(
-                "dropdown-glass absolute z-[calc(9999-var(--toast-index))] w-full overflow-visible select-none rounded-lg text-popover-foreground shadow-xl shadow-black/25 [transition:transform_.5s_cubic-bezier(.22,1,.36,1),opacity_.5s,height_.15s] motion-reduce:transition-none",
+                "dropdown-glass absolute z-[calc(9999-var(--toast-index))] w-full overflow-visible select-none rounded-[20px] text-popover-foreground shadow-[var(--glass-bevel-inset),var(--glass-shadow-overlay)] [transition:transform_.5s_var(--ease-spring),opacity_.5s,height_.15s] motion-reduce:transition-none",
                 "data-[position*=right]:right-0 data-[position*=right]:left-auto",
                 "data-[position*=left]:right-auto data-[position*=left]:left-0",
                 "data-[position*=center]:right-0 data-[position*=center]:left-0",
@@ -856,8 +856,8 @@ function AnchoredToasts() {
             >
               <Toast.Root
                 className={cn(
-                  "dropdown-glass relative overflow-visible text-balance text-popover-foreground text-xs shadow-xl shadow-black/25 transition-[scale,opacity] data-ending-style:scale-98 data-starting-style:scale-98 data-ending-style:opacity-0 data-starting-style:opacity-0",
-                  tooltipStyle ? "rounded-md" : "rounded-lg",
+                  "dropdown-glass relative overflow-visible text-balance text-popover-foreground text-xs shadow-[var(--glass-bevel-inset),var(--glass-shadow-overlay)] transition-[scale,opacity] duration-200 ease-[var(--ease-spring)] data-ending-style:scale-[0.96] data-starting-style:scale-[0.96] data-ending-style:opacity-0 data-starting-style:opacity-0",
+                  tooltipStyle ? "rounded-xl" : "rounded-[20px]",
                 )}
                 data-slot="toast-popup"
                 onKeyDown={toast.transitionStatus === "ending" ? undefined : consumeToastEscape}

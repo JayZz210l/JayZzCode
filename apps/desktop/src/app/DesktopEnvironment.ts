@@ -1,3 +1,6 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Pre-ready startup reads package.json synchronously without yielding before Clerk registers its scheme.
+import * as NodeFS from "node:fs";
+
 import type {
   DesktopAppBranding,
   DesktopAppStageLabel,
@@ -25,6 +28,7 @@ export interface MakeDesktopEnvironmentInput {
   readonly platform: NodeJS.Platform;
   readonly processArch: string;
   readonly appVersion: string;
+  readonly appDisplayVersion?: string | undefined;
   readonly appPath: string;
   readonly isPackaged: boolean;
   readonly resourcesPath: string;
@@ -41,6 +45,7 @@ export class DesktopEnvironment extends Context.Service<
     readonly isPackaged: boolean;
     readonly isDevelopment: boolean;
     readonly appVersion: string;
+    readonly appDisplayVersion: string;
     readonly appPath: string;
     readonly resourcesPath: string;
     readonly homeDirectory: string;
@@ -144,6 +149,24 @@ function resolveDesktopRuntimeInfo(input: {
   };
 }
 
+function trimNonEmpty(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed.length > 0 ? trimmed : undefined;
+}
+
+function readEmbeddedDisplayVersion(packageJsonPath: string): string | undefined {
+  try {
+    const parsed: unknown = JSON.parse(NodeFS.readFileSync(packageJsonPath, "utf8"));
+    if (typeof parsed !== "object" || parsed === null) return undefined;
+    return trimNonEmpty(
+      (parsed as { readonly jayzzcodeDisplayVersion?: unknown }).jayzzcodeDisplayVersion,
+    );
+  } catch {
+    return undefined;
+  }
+}
+
 const make = Effect.fn("desktop.environment.make")(function* (
   input: MakeDesktopEnvironmentInput,
 ): Effect.fn.Return<DesktopEnvironment["Service"], Config.ConfigError, Path.Path> {
@@ -187,6 +210,17 @@ const make = Effect.fn("desktop.environment.make")(function* (
     "applications",
   );
   const resourcesPath = input.resourcesPath;
+  const envDisplayVersion = Option.getOrUndefined(
+    yield* DesktopConfig.trimmedString("APP_DISPLAY_VERSION"),
+  );
+  const desktopPackageJsonPath = input.isPackaged
+    ? path.join(appRoot, "package.json")
+    : path.join(appRoot, "apps", "desktop", "package.json");
+  const appDisplayVersion =
+    trimNonEmpty(input.appDisplayVersion) ??
+    envDisplayVersion ??
+    readEmbeddedDisplayVersion(desktopPackageJsonPath) ??
+    input.appVersion;
 
   return DesktopEnvironment.of({
     path,
@@ -196,6 +230,7 @@ const make = Effect.fn("desktop.environment.make")(function* (
     isPackaged: input.isPackaged,
     isDevelopment,
     appVersion: input.appVersion,
+    appDisplayVersion,
     appPath: input.appPath,
     resourcesPath,
     homeDirectory,

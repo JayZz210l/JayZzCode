@@ -154,11 +154,13 @@ export function ThreadDetailsCard({
   const card = (
     <div
       className={cn(
-        "dropdown-glass isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)] overflow-hidden rounded-2xl",
+        "liquid-glass-island isolate contain-paint grid max-h-full grid-rows-[minmax(0,1fr)] overflow-hidden rounded-3xl",
         mode === "popover" &&
           "max-h-[min(calc(100dvh-6.5rem),calc(var(--available-height,100dvh)-1rem))]",
       )}
-      style={placement ? { maxHeight: height } : undefined}
+      style={
+        placement ? { maxHeight: `calc(${height}px - var(--chat-header-height, 0px))` } : undefined
+      }
       onContextMenu={onContextMenu}
       data-thread-details-card
     >
@@ -207,9 +209,9 @@ export function ThreadDetailsCard({
           )}
           style={{
             right: placement.right,
-            top: placement.y,
+            top: `calc(${placement.y}px + var(--chat-header-height, 0px))`,
             width: placement.width,
-            maxHeight: height,
+            maxHeight: `calc(${height}px - var(--chat-header-height, 0px))`,
           }}
           data-density={density}
           data-thread-details-panel="inline"

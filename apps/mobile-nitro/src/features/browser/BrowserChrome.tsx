@@ -1,11 +1,15 @@
-import { isDarkThemeColor, themeColorWithAlpha } from "@t3tools/shared/mobileTheme";
+import {
+  flattenThemeColor,
+  isDarkThemeColor,
+  themeColorWithAlpha,
+} from "@t3tools/shared/mobileTheme";
 import { msg } from "gt-i18n";
 import type { ReactNode } from "react";
-import { Platform } from "nitro-ui-core";
 import { LiquidGlassView } from "nitro-ui-glass";
 import { Text, TextInput, View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
+import { useLiquidGlassPresentation } from "../../ui/GlassSurface.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { useBottomInset } from "../../ui/bottomInsets.ts";
@@ -60,6 +64,63 @@ function BrowserBar(
   const dark = isDarkThemeColor(props.surface);
   const ink = dark ? "#ffffff" : "#000000";
   const scheme = dark ? "dark" : "light";
+  const liquidGlass = useLiquidGlassPresentation(dark);
+  const useNativeGlass = liquidGlass.useNativeGlass && liquidGlass.effect !== "none";
+  const pillContent = (
+    <>
+      {props.editable ? (
+        <TextInput
+          // A new page resets what the field shows; typing keeps its draft until then.
+          key={props.url}
+          multiline
+          defaultValue={props.url}
+          placeholder={m(msg("Enter a URL"))}
+          // Return submits instead of adding a line.
+          onBeforeTextChange={(edit) => {
+            if (!edit.proposedText.includes("\n")) return edit.proposedText;
+            props.onSubmit(edit.text);
+            return edit.text;
+          }}
+          layout={{ flex: 1, height: FIELD_HEIGHT, paddingTop: 12, paddingBottom: 10 }}
+        />
+      ) : (
+        <Text
+          fontSize={15}
+          color={themeColorWithAlpha(ink, props.url ? 0.85 : 0.45)}
+          numberOfLines={1}
+          iosRenderer="label"
+          layout={{ flex: 1 }}
+        >
+          {hostOf(props.url) || m(msg("Enter a URL"))}
+        </Text>
+      )}
+      <Pressable
+        onPress={() => {
+          if (props.editable) props.onReload();
+        }}
+        layout={{
+          width: 36,
+          height: FIELD_HEIGHT,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Icon
+          name="arrow.clockwise"
+          size={16}
+          color={themeColorWithAlpha(ink, props.editable ? 0.85 : 0.35)}
+        />
+      </Pressable>
+    </>
+  );
+  const pillLayout = {
+    flex: 1,
+    minWidth: 0,
+    height: FIELD_HEIGHT,
+    flexDirection: "row" as const,
+    alignItems: "center" as const,
+    paddingLeft: 14,
+  };
   return (
     <View
       layout={{
@@ -73,76 +134,46 @@ function BrowserBar(
       }}
       style={{ background: props.surface }}
     >
-      <RoundButton icon="xmark" ink={ink} scheme={scheme} onPress={props.onClose} />
+      <RoundButton
+        icon="xmark"
+        ink={ink}
+        scheme={scheme}
+        surface={props.surface}
+        onPress={props.onClose}
+      />
       {props.canGoBack ? (
-        <RoundButton icon="chevron.left" ink={ink} scheme={scheme} onPress={props.onBack} />
+        <RoundButton
+          icon="chevron.left"
+          ink={ink}
+          scheme={scheme}
+          surface={props.surface}
+          onPress={props.onBack}
+        />
       ) : null}
-      <LiquidGlassView
-        interactive
-        colorScheme={scheme}
-        style={{
-          cornerRadius: FIELD_HEIGHT / 2,
-          ...(Platform.OS === "android"
-            ? {
-                background: themeColorWithAlpha(ink, scheme === "dark" ? 0.1 : 0.06),
-                borderWidth: 1,
-                borderColor: themeColorWithAlpha(ink, scheme === "dark" ? 0.14 : 0.1),
-              }
-            : {}),
-        }}
-        layout={{
-          flex: 1,
-          minWidth: 0,
-          height: FIELD_HEIGHT,
-          flexDirection: "row",
-          alignItems: "center",
-          paddingLeft: 14,
-        }}
-      >
-        {props.editable ? (
-          <TextInput
-            // A new page resets what the field shows; typing keeps its draft until then.
-            key={props.url}
-            multiline
-            defaultValue={props.url}
-            placeholder={m(msg("Enter a URL"))}
-            // Return submits instead of adding a line.
-            onBeforeTextChange={(edit) => {
-              if (!edit.proposedText.includes("\n")) return edit.proposedText;
-              props.onSubmit(edit.text);
-              return edit.text;
-            }}
-            layout={{ flex: 1, height: FIELD_HEIGHT, paddingTop: 12, paddingBottom: 10 }}
-          />
-        ) : (
-          <Text
-            fontSize={15}
-            color={themeColorWithAlpha(ink, props.url ? 0.85 : 0.45)}
-            numberOfLines={1}
-            iosRenderer="label"
-            layout={{ flex: 1 }}
-          >
-            {hostOf(props.url) || m(msg("Enter a URL"))}
-          </Text>
-        )}
-        <Pressable
-          onPress={() => {
-            if (props.editable) props.onReload();
-          }}
-          layout={{
-            width: 36,
-            height: FIELD_HEIGHT,
-            alignItems: "center",
-            justifyContent: "center",
-          }}
+      {useNativeGlass ? (
+        <LiquidGlassView
+          interactive
+          effect={liquidGlass.effect}
+          colorScheme={scheme}
+          style={{ cornerRadius: FIELD_HEIGHT / 2 }}
+          layout={pillLayout}
         >
-          <Icon
-            name="arrow.clockwise"
-            size={16}
-            color={themeColorWithAlpha(ink, props.editable ? 0.85 : 0.35)}
-          />
-        </Pressable>
-      </LiquidGlassView>
+          {pillContent}
+        </LiquidGlassView>
+      ) : (
+        <View
+          style={{
+            cornerRadius: FIELD_HEIGHT / 2,
+            background: liquidGlass.isSolid
+              ? flattenThemeColor(themeColorWithAlpha(ink, dark ? 0.12 : 0.08), props.surface)
+              : themeColorWithAlpha(ink, dark ? 0.1 : 0.06),
+            borderColor: themeColorWithAlpha(ink, dark ? 0.14 : 0.1),
+          }}
+          layout={{ ...pillLayout, borderWidth: 1 }}
+        >
+          {pillContent}
+        </View>
+      )}
       {props.trailing}
     </View>
   );
@@ -153,33 +184,51 @@ export function RoundButton(props: {
   readonly icon: string;
   readonly ink: string;
   readonly scheme: "light" | "dark";
+  readonly surface?: string;
   readonly onPress?: () => void;
   readonly children?: ReactNode;
 }) {
-  const content = (
-    <LiquidGlassView
-      interactive
-      colorScheme={props.scheme}
-      style={{
-        cornerRadius: ROUND_BUTTON / 2,
-        ...(Platform.OS === "android"
-          ? {
-              background: themeColorWithAlpha(props.ink, props.scheme === "dark" ? 0.1 : 0.06),
-              borderWidth: 1,
-              borderColor: themeColorWithAlpha(props.ink, props.scheme === "dark" ? 0.14 : 0.1),
-            }
-          : {}),
-      }}
-      layout={{
-        width: ROUND_BUTTON,
-        height: ROUND_BUTTON,
-        alignItems: "center",
-        justifyContent: "center",
-      }}
-    >
+  const dark = props.scheme === "dark";
+  const liquidGlass = useLiquidGlassPresentation(dark);
+  const useNativeGlass = liquidGlass.useNativeGlass && liquidGlass.effect !== "none";
+  const buttonLayout = {
+    width: ROUND_BUTTON,
+    height: ROUND_BUTTON,
+    alignItems: "center" as const,
+    justifyContent: "center" as const,
+  };
+  const inner = (
+    <>
       <Icon name={props.icon} size={17} color={props.ink} />
       {props.children}
+    </>
+  );
+  const content = useNativeGlass ? (
+    <LiquidGlassView
+      interactive
+      effect={liquidGlass.effect}
+      colorScheme={props.scheme}
+      style={{ cornerRadius: ROUND_BUTTON / 2 }}
+      layout={buttonLayout}
+    >
+      {inner}
     </LiquidGlassView>
+  ) : (
+    <View
+      style={{
+        cornerRadius: ROUND_BUTTON / 2,
+        background: liquidGlass.isSolid
+          ? flattenThemeColor(
+              themeColorWithAlpha(props.ink, dark ? 0.12 : 0.08),
+              props.surface ?? (dark ? "#1c1c1e" : "#f2f2f7"),
+            )
+          : themeColorWithAlpha(props.ink, dark ? 0.1 : 0.06),
+        borderColor: themeColorWithAlpha(props.ink, dark ? 0.14 : 0.1),
+      }}
+      layout={{ ...buttonLayout, borderWidth: 1 }}
+    >
+      {inner}
+    </View>
   );
   return props.onPress ? <Pressable onPress={props.onPress}>{content}</Pressable> : content;
 }

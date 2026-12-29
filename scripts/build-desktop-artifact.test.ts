@@ -26,6 +26,7 @@ import {
   createBuildConfig,
   DESKTOP_FILE_EXCLUSIONS,
   packWindowsServerAsar,
+  parseDesktopBuildVersion,
   pruneOnnxBindings,
   renderMacPasskeyEntitlements,
   resolveMacFileExclusions,
@@ -315,6 +316,64 @@ it.layer(NodeServices.layer)("build-desktop-artifact", (it) => {
         assert.isFalse(yield* fs.exists(path.join(root, ".desktop-build.lock")));
         assert.equal(yield* fs.readFileString(path.join(root, "package.json")), packageJson);
       }),
+  );
+
+  it("parses 4-part fork versions without changing standard semver strings", () => {
+    assert.deepStrictEqual(parseDesktopBuildVersion("0.1.18.1"), {
+      packageVersion: "0.1.18",
+      displayVersion: "0.1.18.1",
+      buildNumber: "1",
+    });
+    assert.deepStrictEqual(parseDesktopBuildVersion("0.1.18"), {
+      packageVersion: "0.1.18",
+      displayVersion: "0.1.18",
+      buildNumber: undefined,
+    });
+    assert.deepStrictEqual(parseDesktopBuildVersion("0.1.19-nightly.20261229.1"), {
+      packageVersion: "0.1.19-nightly.20261229.1",
+      displayVersion: "0.1.19-nightly.20261229.1",
+      buildNumber: undefined,
+    });
+  });
+
+  it.effect("carries 4-part fork version metadata cleanly in electron-builder config", () =>
+    Effect.gen(function* () {
+      const winConfig = yield* createBuildConfig(
+        "win",
+        "nsis",
+        "0.1.18.1",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+      assert.equal(winConfig.artifactName, "JayZzCode-0.1.18.1-${arch}.${ext}");
+      assert.equal(winConfig.buildNumber, "1");
+      assert.equal(winConfig.buildVersion, "0.1.18.1");
+      assert.deepStrictEqual(winConfig.extraMetadata, {
+        shortVersion: "0.1.18.1",
+        shortVersionWindows: "0.1.18.1",
+        jayzzcodeDisplayVersion: "0.1.18.1",
+      });
+      assert.equal(
+        (winConfig.nsis as { readonly uninstallDisplayName?: string }).uninstallDisplayName,
+        "JayZzCode 0.1.18.1",
+      );
+
+      const macConfig = yield* createBuildConfig(
+        "mac",
+        "dmg",
+        "0.1.18.1",
+        false,
+        false,
+        undefined,
+        undefined,
+      );
+      assert.equal(
+        (macConfig.dmg as { readonly title?: string }).title,
+        "JayZzCode 0.1.18.1 Installer",
+      );
+    }),
   );
 
   it.effect("omits update feeds for pull request preview builds", () =>

@@ -185,6 +185,12 @@ function DialogPopup({
         render={renderRetainedPopup}
         {...props}
       >
+        {bottomStickOnMobile && variant === "default" && (
+          <div
+            aria-hidden="true"
+            className="mx-auto mt-2.5 hidden h-1 w-9 shrink-0 rounded-full bg-foreground/20 max-sm:block"
+          />
+        )}
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
@@ -262,7 +268,7 @@ function DialogFooter({
   return (
     <div
       className={cn(
-        "flex flex-col-reverse gap-2 px-6 sm:flex-row sm:flex-wrap sm:justify-end sm:rounded-b-[calc(var(--radius-2xl)-1px)]",
+        "flex flex-col-reverse gap-2 px-6 sm:flex-row sm:flex-wrap sm:justify-end sm:rounded-b-[calc(var(--radius-glass-sheet)-1px)]",
         variant === "default" && "border-t bg-muted/72 py-4",
         variant === "bare" && "py-4",
         className,

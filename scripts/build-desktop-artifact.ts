@@ -998,6 +998,7 @@ interface StagePackageJson {
   readonly name: string;
   readonly version: string;
   readonly buildVersion: string;
+  readonly jayzzcodeDisplayVersion?: string;
   readonly t3codeCommitHash: string;
   readonly t3codeWebAuthn?: MacWebAuthnEntitlements;
   readonly private: true;
@@ -2021,9 +2022,10 @@ const withDesktopBuildLock = Effect.fn("withDesktopBuildLock")(function* <A, E, 
 // so it calls this implementation without reacquiring its own lock.
 const buildDesktopBundlesUnlocked = Effect.fn("buildDesktopBundlesUnlocked")(function* (
   repoRoot: string,
-  appVersion: string,
+  rawAppVersion: string,
   verbose: boolean,
 ) {
+  const { packageVersion, displayVersion } = parseDesktopBuildVersion(rawAppVersion);
   const fs = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const spawnCommand = yield* resolveSpawnCommand("vp", ["run", "build:desktop"]);
@@ -2033,7 +2035,7 @@ const buildDesktopBundlesUnlocked = Effect.fn("buildDesktopBundlesUnlocked")(fun
         const filePath = path.join(repoRoot, relativePath);
         const contents = yield* fs.readFileString(filePath);
         const needsRestore = yield* decodeReleasePackageManifest(contents).pipe(
-          Effect.map((manifest) => manifest.version !== appVersion),
+          Effect.map((manifest) => manifest.version !== packageVersion),
           // Let alignment report invalid manifests after any preceding writes.
           Effect.orElseSucceed(() => false),
         );
@@ -2042,13 +2044,13 @@ const buildDesktopBundlesUnlocked = Effect.fn("buildDesktopBundlesUnlocked")(fun
     ),
     () =>
       Effect.gen(function* () {
-        yield* updateReleasePackageVersions(appVersion, { rootDir: repoRoot });
+        yield* updateReleasePackageVersions(packageVersion, { rootDir: repoRoot });
         // The compiler must stop reading the aligned manifests before restoration.
         yield* runCommand(
           ChildProcess.make(spawnCommand.command, spawnCommand.args, {
             cwd: repoRoot,
             shell: spawnCommand.shell,
-            env: { APP_VERSION: appVersion },
+            env: { APP_VERSION: packageVersion, APP_DISPLAY_VERSION: displayVersion },
             extendEnv: true,
           }),
           { label: "vp run build:desktop", verbose },
@@ -2936,6 +2938,32 @@ export const resolveGitHubPublishConfig = Effect.fn("resolveGitHubPublishConfig"
   };
 });
 
+export interface ParsedDesktopBuildVersion {
+  readonly packageVersion: string;
+  readonly displayVersion: string;
+  readonly buildNumber: string | undefined;
+}
+
+const FOUR_PART_FORK_VERSION_PATTERN = /^(\d+\.\d+\.\d+)\.(\d+)$/;
+
+/** Splits 4-part fork versions so semver/normalizePackageData stay on 3-part versions while packaging keeps the full label. */
+export function parseDesktopBuildVersion(rawVersion: string): ParsedDesktopBuildVersion {
+  const trimmed = rawVersion.trim();
+  const match = FOUR_PART_FORK_VERSION_PATTERN.exec(trimmed);
+  if (match) {
+    return {
+      packageVersion: match[1]!,
+      displayVersion: trimmed,
+      buildNumber: match[2]!,
+    };
+  }
+  return {
+    packageVersion: trimmed,
+    displayVersion: trimmed,
+    buildNumber: undefined,
+  };
+}
+
 export function resolveDesktopUpdateChannel(version: string): "latest" | "nightly" {
   return /-nightly\.\d{8}\.\d+$/.test(version) ? "nightly" : "latest";
 }
@@ -3002,11 +3030,23 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   arch?: typeof BuildArch.Type,
   officeUnpack: readonly string[] = [],
 ) {
+  const { packageVersion, displayVersion, buildNumber } = parseDesktopBuildVersion(version);
   const buildConfig: Record<string, unknown> = {
     afterPack: (yield* Path.Path).join(yield* RepoRoot, "scripts/prepare-server-compile-cache.cjs"),
     appId: DESKTOP_APP_ID,
-    productName: resolveDesktopProductName(version),
-    artifactName: "JayZzCode-${version}-${arch}.${ext}",
+    productName: resolveDesktopProductName(packageVersion),
+    artifactName: `JayZzCode-${displayVersion}-\${arch}.\${ext}`,
+    ...(buildNumber !== undefined
+      ? {
+          buildNumber,
+          buildVersion: displayVersion,
+          extraMetadata: {
+            shortVersion: displayVersion,
+            shortVersionWindows: displayVersion,
+            jayzzcodeDisplayVersion: displayVersion,
+          },
+        }
+      : {}),
     electronLanguages: [...DESKTOP_ELECTRON_LANGUAGES],
     // runAsNode stays on: the app starts its server, helpers and the `t3` shim by running this
     // binary as Node, and that mode still accepts inspector flags.
@@ -3047,7 +3087,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
       ...(platform === "win" && wslRuntimeBundled ? WSL_RUNTIME_EXTRA_RESOURCES : []),
     ],
   };
-  const updateChannel = resolveDesktopUpdateChannel(version);
+  const updateChannel = resolveDesktopUpdateChannel(packageVersion);
   // Unofficial fork builds do not poll the upstream T3 Code auto-update feed.
   buildConfig.publish = null;
 
@@ -3115,7 +3155,7 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
   if (platform === "mac" && target === "dmg") {
     buildConfig.dmg = {
       // Finder caches DMG backgrounds by volume name; give each installer its own.
-      title: `${resolveDesktopProductName(version)} ${version} Installer`,
+      title: `${resolveDesktopProductName(packageVersion)} ${displayVersion} Installer`,
       background: `dmg/dmg-background-${updateChannel}.png`,
       window: {
         width: 640,
@@ -3192,6 +3232,9 @@ export const createBuildConfig = Effect.fn("createBuildConfig")(function* (
     buildConfig.nsis = {
       differentialPackage: true,
       include: "apps/desktop/resources/installer.nsh",
+      ...(buildNumber !== undefined
+        ? { uninstallDisplayName: `${resolveDesktopProductName(packageVersion)} ${displayVersion}` }
+        : {}),
     };
     const winConfig: Record<string, unknown> = {
       target: [target],
@@ -4168,8 +4211,10 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       }),
   });
 
-  const appVersion =
+  const rawAppVersion =
     options.version ?? resolveTaggedSourceVersion(repoRoot, serverPackageJson.version);
+  const { packageVersion: appVersion, displayVersion: appDisplayVersion } =
+    parseDesktopBuildVersion(rawAppVersion);
   const iconAssets = resolveDesktopBuildIconAssets(appVersion);
   const commitHash = yield* resolveGitCommitHash(repoRoot);
   const mkdir = options.keepStage ? fs.makeTempDirectory : fs.makeTempDirectoryScoped;
@@ -4188,7 +4233,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
 
   if (!options.skipBuild) {
     yield* Effect.log("[desktop-artifact] Building desktop/server/web artifacts...");
-    yield* buildDesktopBundlesUnlocked(repoRoot, appVersion, options.verbose);
+    yield* buildDesktopBundlesUnlocked(repoRoot, rawAppVersion, options.verbose);
   }
 
   const requiredBuildInputs = [
@@ -4398,9 +4443,10 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
       ? path.join(stageAppDir, WINDOWS_SERVER_RESOURCE_SOURCE_DIR, WINDOWS_SERVER_ASAR_RESOURCE)
       : undefined;
   const stagePackageJson: StagePackageJson = {
-    name: "t3code",
+    name: "jayzzcode",
     version: appVersion,
-    buildVersion: appVersion,
+    buildVersion: appDisplayVersion,
+    ...(appDisplayVersion !== appVersion ? { jayzzcodeDisplayVersion: appDisplayVersion } : {}),
     t3codeCommitHash: commitHash,
     // Read by apps/desktop/src/preview/Passkeys.ts; must match the signed entitlements.
     ...(macWebAuthn ? { t3codeWebAuthn: macWebAuthn } : {}),
@@ -4409,13 +4455,13 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
     description:
       "T3 Code is an open-source desktop app for coding agents. Work with your existing agent subscriptions, review code changes, and run commands in your projects. Connect from desktop, web, or mobile to continue working remotely.",
     license: "MIT",
-    homepage: "https://t3.codes",
-    author: "T3 Tools",
+    homepage: "https://github.com/JayZz210l/t3code",
+    author: "JayZz210l",
     main: "apps/desktop/dist-electron/boot.cjs",
     build: yield* createBuildConfig(
       options.platform,
       options.target,
-      appVersion,
+      rawAppVersion,
       options.signed,
       options.mockUpdates,
       options.mockUpdateServerPort,
@@ -4563,7 +4609,7 @@ const buildDesktopArtifactUnlocked = Effect.fn("buildDesktopArtifactUnlocked")(f
   }
 
   yield* Effect.log(
-    `[desktop-artifact] Building ${options.platform}/${options.target} (arch=${options.arch}, version=${appVersion})...`,
+    `[desktop-artifact] Building ${options.platform}/${options.target} (arch=${options.arch}, version=${appDisplayVersion}${appDisplayVersion !== appVersion ? `, packageVersion=${appVersion}` : ""})...`,
   );
   const builderArgs = [
     "exec",

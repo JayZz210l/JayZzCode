@@ -1,4 +1,10 @@
-import { msg, useGT, useMessages, type Msg } from "gt-react-native";
+import { GLASS_MATERIAL_OPTIONS } from "@t3tools/client-runtime/liquid-glass";
+import {
+  MAX_GLASS_OPACITY,
+  MIN_GLASS_OPACITY,
+  type GlassMaterial,
+} from "@t3tools/contracts/settings";
+import { msg, T, useGT, useMessages, type Msg } from "gt-react-native";
 import { memo, useId } from "react";
 import { Pressable, View } from "react-native";
 import Svg, { Circle, Defs, RadialGradient, Stop } from "react-native-svg";
@@ -8,6 +14,9 @@ import { mixThemePreviewBase, THEME_PREVIEW_RENDER_SPECS } from "@t3tools/shared
 
 import { SymbolView } from "../../../../components/ui/AppSymbol";
 import { AppText as Text } from "../../../../components/ui/AppText";
+import { SegmentedControl } from "../../../../components/ui/SegmentedControl";
+import { SliderRow } from "../../../../components/ui/SliderRow";
+import { SettingsSection } from "../../components/SettingsSection";
 import {
   getMobileThemePreviewColors,
   MOBILE_THEME_OPTIONS,
@@ -44,6 +53,12 @@ const APPEARANCE_MODES: ReadonlyArray<{
   { id: "light", label: msg({ context: "light appearance" })`Light` },
   { id: "dark", label: msg({ context: "dark appearance" })`Dark` },
 ];
+
+const GLASS_MATERIAL_LABELS: Readonly<Record<GlassMaterial, string | Msg>> = {
+  clear: msg({ context: "liquid glass material style" })`Clear`,
+  tinted: msg({ context: "liquid glass material style" })`Tinted`,
+  standard: msg({ context: "liquid glass material style" })`Standard`,
+};
 
 const previewPercentage = (value: number) => `${value * 100}%`;
 
@@ -316,6 +331,10 @@ export function ThemeAppearanceSection() {
   const m = useMessages();
   const {
     isReady,
+    glassMaterial,
+    glassOpacity,
+    setGlassMaterial,
+    setGlassOpacity,
     setThemeIdForAppearance,
     setThemeIdForBothAppearances,
     setThemeMode,
@@ -361,6 +380,44 @@ export function ThemeAppearanceSection() {
             />
           ))}
         </View>
+      </View>
+
+      <View className="gap-2">
+        <SectionLabel>{gt`Liquid Glass`}</SectionLabel>
+        <View
+          className={isReady ? undefined : "opacity-50"}
+          pointerEvents={isReady ? "auto" : "none"}
+        >
+          <SegmentedControl
+            options={GLASS_MATERIAL_OPTIONS.map((value) => ({
+              value,
+              label: m(GLASS_MATERIAL_LABELS[value]),
+            }))}
+            selected={glassMaterial}
+            onSelect={setGlassMaterial}
+          />
+        </View>
+        {glassMaterial !== "standard" ? (
+          <SettingsSection>
+            <SliderRow
+              disabled={!isReady}
+              icon="slider.horizontal.3"
+              label={gt`Opacity`}
+              min={MIN_GLASS_OPACITY}
+              max={MAX_GLASS_OPACITY}
+              step={5}
+              value={glassOpacity}
+              valueLabel={gt`${{ percent: glassOpacity }}%`}
+              onChange={setGlassOpacity}
+            />
+          </SettingsSection>
+        ) : null}
+        <Text className="px-2 text-sm text-foreground-muted">
+          <T>
+            Clear keeps glass lighter and more transparent. Tinted increases frost and readability.
+            Standard uses solid surfaces.
+          </T>
+        </Text>
       </View>
     </View>
   );

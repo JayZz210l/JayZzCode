@@ -1,3 +1,5 @@
+import { clampGlassOpacity, normalizeGlassMaterial } from "@t3tools/client-runtime/liquid-glass";
+import type { GlassMaterial } from "@t3tools/contracts/settings";
 import { T3Voice } from "app-t3voice";
 import * as Atom from "effect/reactivity/Atom";
 import { Appearance } from "nitro-ui-renderer";
@@ -22,6 +24,25 @@ const PREFERENCES_FILE = "preferences.json";
 export const preferencesAtom = Atom.make<Preferences>(DEFAULT_PREFERENCES).pipe(
   Atom.keepAlive,
   Atom.withLabel("nitro:preferences"),
+);
+
+export interface LiquidGlassPreference {
+  readonly material: GlassMaterial;
+  readonly opacity: number;
+}
+
+export const liquidGlassPreferenceAtom = Atom.make((get): LiquidGlassPreference => {
+  const preferences = get(preferencesAtom);
+  return {
+    material: normalizeGlassMaterial(preferences.glassMaterial),
+    opacity: clampGlassOpacity(preferences.glassOpacity),
+  };
+}).pipe(
+  Atom.withEquality(
+    (left: LiquidGlassPreference, right: LiquidGlassPreference) =>
+      left.material === right.material && left.opacity === right.opacity,
+  ),
+  Atom.withLabel("nitro:liquid-glass-preference"),
 );
 
 export const preferencesLoadedAtom = Atom.make(false).pipe(

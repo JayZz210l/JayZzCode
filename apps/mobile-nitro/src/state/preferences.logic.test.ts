@@ -11,6 +11,9 @@ import {
 
 describe("decodePreferences", () => {
   it("defaults a missing or unreadable file", () => {
+    expect(DEFAULT_PREFERENCES.language).toBe("zh");
+    expect(DEFAULT_PREFERENCES.glassMaterial).toBe("tinted");
+    expect(DEFAULT_PREFERENCES.glassOpacity).toBe(80);
     expect(DEFAULT_PREFERENCES.streamingHapticsEnabled).toBe(false);
     expect(DEFAULT_PREFERENCES.resizeImageAttachments).toBe(true);
     expect(decodePreferences(undefined)).toEqual(DEFAULT_PREFERENCES);
@@ -24,6 +27,8 @@ describe("decodePreferences", () => {
       decodePreferences(
         JSON.stringify({
           theme: "dark",
+          glassMaterial: "frosted",
+          glassOpacity: 10,
           followUpBehavior: "later",
           projectGroupingMode: "separate",
           toolCallVisibility: "zen",
@@ -35,6 +40,8 @@ describe("decodePreferences", () => {
     ).toEqual({
       ...DEFAULT_PREFERENCES,
       theme: "dark",
+      glassMaterial: "tinted",
+      glassOpacity: 40,
       followUpBehavior: "steer",
       projectGroupingMode: "separate",
       toolCallVisibility: "zen",
@@ -50,6 +57,8 @@ describe("decodePreferences", () => {
       theme: "light",
       lightThemeId: "grove",
       darkThemeId: "material-you",
+      glassMaterial: "clear",
+      glassOpacity: 65,
       toolCallVisibility: "hideSuccessful",
       fontId: "dm-sans",
       monoFontId: "meslo",

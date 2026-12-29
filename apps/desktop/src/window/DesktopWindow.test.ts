@@ -1217,8 +1217,48 @@ describe("DesktopWindow", () => {
         assert.isObject(overlay);
         if (typeof overlay === "object") {
           assert.equal(overlay.height, expectedHeight);
+          assert.equal(overlay.symbolColor, "#111827");
         }
+        assert.equal(createdWindowOptions[0]?.backgroundColor, "#f7f8fa");
+        assert.isUndefined(createdWindowOptions[0]?.vibrancy);
+        assert.isUndefined(createdWindowOptions[0]?.visualEffectState);
       }),
+  );
+
+  it.effect("enables under-window vibrancy on macOS main and pop-out windows", () =>
+    Effect.gen(function* () {
+      const fakeWindow = makeFakeBrowserWindow();
+      const createdWindowOptions: Array<Electron.BrowserWindowConstructorOptions> = [];
+      const layer = layerTest({
+        window: fakeWindow.window,
+        createCount: yield* Ref.make(0),
+        mainWindow: yield* Ref.make<Option.Option<Electron.BrowserWindow>>(Option.none()),
+        platform: "darwin",
+        createdWindowOptions,
+      });
+
+      yield* Effect.gen(function* () {
+        const desktopWindow = yield* DesktopWindow.DesktopWindow;
+        yield* desktopWindow.createMain;
+        assert.equal(createdWindowOptions[0]?.backgroundColor, "#f7f8fa");
+        assert.equal(createdWindowOptions[0]?.vibrancy, "under-window");
+        assert.equal(createdWindowOptions[0]?.visualEffectState, "followWindow");
+
+        const openHandler = vi.mocked(fakeWindow.window.webContents.setWindowOpenHandler).mock
+          .lastCall?.[0];
+        assert.isDefined(openHandler);
+        yield* desktopWindow.allowThreadPopout("t3-thread-popout:vibrancy");
+        const admitted = openHandler({
+          url: "about:blank",
+          frameName: "t3-thread-popout:vibrancy",
+        } as Electron.HandlerDetails);
+        assert.strictEqual(admitted.action, "allow");
+        if (admitted.action === "allow") {
+          assert.equal(admitted.overrideBrowserWindowOptions?.vibrancy, "under-window");
+          assert.equal(admitted.overrideBrowserWindowOptions?.visualEffectState, "followWindow");
+        }
+      }).pipe(Effect.provide(layer));
+    }),
   );
 
   it.effect("conceals pop-out windows with the main window during hold-to-quit", () =>

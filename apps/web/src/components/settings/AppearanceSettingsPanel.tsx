@@ -8,6 +8,7 @@ import {
   type HtmlPreviewWidth,
   type EffortDisplay,
   type EnvironmentIdentificationMode,
+  type GlassMaterial,
   MAX_APPEARANCE_CONTRAST,
   MAX_GLASS_OPACITY,
   MAX_PANEL_ANIMATION_DURATION_MS,
@@ -26,6 +27,7 @@ import { useTheme } from "../../hooks/useTheme";
 import { useScopedSettings, useUpdateScopedSettings } from "./useScopedSettings";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { Switch } from "../ui/switch";
+import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
 import { ThemeLibrary } from "./ThemeSettings";
 import {
   SettingResetButton,
@@ -91,6 +93,12 @@ const HTML_PREVIEW_WIDTH_LABELS: Record<HtmlPreviewWidth, string | Msg> = {
 const EFFORT_DISPLAY_LABELS: Record<EffortDisplay, string | Msg> = {
   label: msg({ context: "show effort as a word" })`Word`,
   bars: msg({ context: "show effort as bars" })`Bars`,
+};
+
+const GLASS_MATERIAL_LABELS: Record<GlassMaterial, string | Msg> = {
+  clear: msg({ context: "liquid glass style" })`Clear`,
+  tinted: msg({ context: "liquid glass style" })`Tinted`,
+  standard: msg({ context: "liquid glass style" })`Standard`,
 };
 
 export function AppearanceSettingsPanel() {
@@ -222,6 +230,40 @@ export function AppearanceSettingsPanel() {
                 value={settings.appearanceContrast}
               />
             </div>
+          }
+        />
+
+        <SettingsRow
+          {...searchableSetting("setting-glass-material")}
+          description={gt`Choose how frosted toolbars, menus, and sheets appear.`}
+          resetAction={
+            settings.glassMaterial !== DEFAULT_UNIFIED_SETTINGS.glassMaterial ? (
+              <SettingResetButton
+                ariaLabel={gt`Reset liquid glass style to default`}
+                onClick={() =>
+                  updateSettings({ glassMaterial: DEFAULT_UNIFIED_SETTINGS.glassMaterial })
+                }
+              />
+            ) : null
+          }
+          control={
+            <ToggleGroup
+              aria-label={gt`Liquid Glass style`}
+              value={[settings.glassMaterial]}
+              variant="segmented"
+              onValueChange={(nextValue) => {
+                const value = nextValue[0];
+                if (value === "clear" || value === "tinted" || value === "standard") {
+                  updateSettings({ glassMaterial: value });
+                }
+              }}
+            >
+              <ToggleGroupItem value="clear">{m(GLASS_MATERIAL_LABELS.clear)}</ToggleGroupItem>
+              <ToggleGroupItem value="tinted">{m(GLASS_MATERIAL_LABELS.tinted)}</ToggleGroupItem>
+              <ToggleGroupItem value="standard">
+                {m(GLASS_MATERIAL_LABELS.standard)}
+              </ToggleGroupItem>
+            </ToggleGroup>
           }
         />
 

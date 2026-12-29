@@ -97,7 +97,7 @@ export const make = Effect.gen(function* () {
     );
     yield* electronApp.setAboutPanelOptions({
       applicationName: environment.displayName,
-      applicationVersion: environment.appVersion,
+      applicationVersion: environment.appDisplayVersion,
       version: Option.getOrElse(commitHash, () => "unknown"),
     });
 

@@ -1,3 +1,4 @@
+import { clampGlassOpacity, normalizeGlassMaterial } from "@t3tools/client-runtime/liquid-glass";
 import {
   DEFAULT_THREAD_SWIPES,
   ThreadSwipePreferences,
@@ -15,7 +16,13 @@ import { EnvironmentId, ProjectId } from "@t3tools/contracts/baseSchemas";
 import { IssueInvolvement, IssueListSort, IssueListState } from "@t3tools/contracts/issue";
 import { ModelSelection } from "@t3tools/contracts/modelSelection";
 import { PullRequestMergeMethod } from "@t3tools/contracts/pullRequest";
-import { SidebarProjectGroupingMode, ToolCallVisibility } from "@t3tools/contracts/settings";
+import {
+  DEFAULT_GLASS_MATERIAL,
+  DEFAULT_GLASS_OPACITY,
+  GlassMaterial,
+  SidebarProjectGroupingMode,
+  ToolCallVisibility,
+} from "@t3tools/contracts/settings";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import { MOBILE_THEME_IDS, type MobileThemeId } from "@t3tools/shared/mobileTheme";
@@ -243,6 +250,8 @@ const Preferences = Schema.Struct({
   theme: ThemePreference,
   lightThemeId: ThemeId,
   darkThemeId: ThemeId,
+  glassMaterial: GlassMaterial,
+  glassOpacity: Schema.Number,
   toolCallVisibility: ToolCallVisibility,
   /** `null` follows the platform default (`system` on iOS, `dm-sans` on Android). */
   fontId: Schema.NullOr(MobileFontId),
@@ -322,10 +331,12 @@ export type Preferences = typeof Preferences.Type;
 
 /** The RN app's defaults, so both clients start out alike. */
 export const DEFAULT_PREFERENCES: Preferences = {
-  language: "en",
+  language: "zh",
   theme: "auto",
   lightThemeId: "t3-code",
   darkThemeId: "t3-code",
+  glassMaterial: DEFAULT_GLASS_MATERIAL,
+  glassOpacity: DEFAULT_GLASS_OPACITY,
   toolCallVisibility: "showAll",
   fontId: null,
   monoFontId: "system",
@@ -463,6 +474,11 @@ export function decodePreferences(raw: string | undefined): Preferences {
     theme: fieldOr(ThemePreference, record.theme, DEFAULT_PREFERENCES.theme),
     lightThemeId: fieldOr(ThemeId, record.lightThemeId, DEFAULT_PREFERENCES.lightThemeId),
     darkThemeId: fieldOr(ThemeId, record.darkThemeId, DEFAULT_PREFERENCES.darkThemeId),
+    glassMaterial: normalizeGlassMaterial(record.glassMaterial),
+    glassOpacity:
+      typeof record.glassOpacity === "number" && Number.isFinite(record.glassOpacity)
+        ? clampGlassOpacity(record.glassOpacity)
+        : DEFAULT_PREFERENCES.glassOpacity,
     toolCallVisibility: fieldOr(
       ToolCallVisibility,
       record.toolCallVisibility,

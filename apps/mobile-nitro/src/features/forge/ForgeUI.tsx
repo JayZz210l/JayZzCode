@@ -5,6 +5,7 @@ import { LiquidGlassView } from "nitro-ui-glass";
 import { Text, TextInput, type TextInputRef, View } from "nitro-ui-renderer";
 
 import { useMessages } from "../../i18n/messages.ts";
+import { useLiquidGlassPresentation } from "../../ui/GlassSurface.tsx";
 import { Icon } from "../../ui/Icon.tsx";
 import { Pressable } from "../../ui/Pressable.tsx";
 import { colorWithAlpha, useTheme } from "../../ui/theme.ts";
@@ -137,6 +138,8 @@ export function CommentComposer(props: {
   readonly onSend: (body: string) => Promise<string | null>;
 }) {
   const theme = useTheme();
+  const liquidGlass = useLiquidGlassPresentation();
+  const useNativeGlass = liquidGlass.useNativeGlass && liquidGlass.effect !== "none";
   const m = useMessages();
   const sides = useSafeArea("left", "right");
   const bottomInset = useBottomInset();
@@ -185,6 +188,64 @@ export function CommentComposer(props: {
     });
   };
 
+  const composerLayout = {
+    flexDirection: "row" as const,
+    alignItems: "flex-end" as const,
+    minHeight: COMPOSER_MIN_HEIGHT,
+    paddingLeft: 14,
+    paddingRight: 6,
+    paddingTop: 6,
+    paddingBottom: 6,
+    gap: 8,
+  };
+  const composerContent = (
+    <>
+      <TextInput
+        ref={input}
+        multiline
+        defaultValue={draft}
+        placeholder={props.placeholder}
+        onTextChanged={(change) => {
+          if (replacing.current) {
+            replacing.current = change.markedTextRange !== undefined;
+            return;
+          }
+          draftRef.current = change.text;
+          setDraft(change.text);
+          props.onDraftChange?.(change.text);
+        }}
+        layout={{
+          flex: 1,
+          height: undefined,
+          minHeight: SEND_SIZE,
+          maxHeight: 140,
+          paddingTop: 10,
+          paddingBottom: 9,
+        }}
+      />
+      <Pressable
+        onPress={send}
+        accessibilityTitle={m(msg("Post comment"))}
+        layout={{
+          width: SEND_SIZE,
+          height: SEND_SIZE,
+          justifyContent: "center",
+          alignItems: "center",
+        }}
+        style={{
+          background: canSend ? theme.primary : theme.groupedCard,
+          cornerRadius: SEND_SIZE / 2,
+        }}
+      >
+        <Icon
+          name={sending ? "ellipsis" : "arrow.up"}
+          size={17}
+          color={canSend ? theme.primaryForeground : theme.tertiary}
+        />
+      </Pressable>
+    </>
+  );
+
   return (
     <View
       layout={{
@@ -205,72 +266,30 @@ export function CommentComposer(props: {
           {error}
         </Text>
       )}
-      <LiquidGlassView
-        style={{
-          cornerRadius: COMPOSER_MIN_HEIGHT / 2,
-          ...(Platform.OS === "android"
-            ? {
-                background: theme.composerSurface,
-                borderWidth: 1,
-                borderColor: theme.composerBorder,
-              }
-            : {}),
-        }}
-        layout={{
-          flexDirection: "row",
-          alignItems: "flex-end",
-          minHeight: COMPOSER_MIN_HEIGHT,
-          paddingLeft: 14,
-          paddingRight: 6,
-          paddingTop: 6,
-          paddingBottom: 6,
-          gap: 8,
-        }}
-      >
-        <TextInput
-          ref={input}
-          multiline
-          defaultValue={draft}
-          placeholder={props.placeholder}
-          onTextChanged={(change) => {
-            if (replacing.current) {
-              replacing.current = change.markedTextRange !== undefined;
-              return;
-            }
-            draftRef.current = change.text;
-            setDraft(change.text);
-            props.onDraftChange?.(change.text);
-          }}
-          layout={{
-            flex: 1,
-            height: undefined,
-            minHeight: SEND_SIZE,
-            maxHeight: 140,
-            paddingTop: 10,
-            paddingBottom: 9,
-          }}
-        />
-        <Pressable
-          onPress={send}
-          accessibilityTitle={m(msg("Post comment"))}
-          layout={{
-            width: SEND_SIZE,
-            height: SEND_SIZE,
-            justifyContent: "center",
-            alignItems: "center",
-          }}
-          style={{
-            background: canSend ? theme.primary : theme.groupedCard,
-            cornerRadius: SEND_SIZE / 2,
-          }}
+      {useNativeGlass ? (
+        <LiquidGlassView
+          effect={liquidGlass.effect}
+          colorScheme={theme.appearance}
+          style={{ cornerRadius: COMPOSER_MIN_HEIGHT / 2 }}
+          layout={composerLayout}
         >
-          <Icon
-            name={sending ? "ellipsis" : "arrow.up"}
-            size={17}
-            color={canSend ? theme.primaryForeground : theme.tertiary}
-          />
-        </Pressable>
-      </LiquidGlassView>
+          {composerContent}
+        </LiquidGlassView>
+      ) : (
+        <View
+          style={{
+            cornerRadius: COMPOSER_MIN_HEIGHT / 2,
+            background: colorWithAlpha(
+              theme.composerSurface,
+              liquidGlass.isSolid || Platform.OS === "android" ? 1 : liquidGlass.fallbackAlpha,
+            ),
+            borderColor: theme.composerBorder,
+          }}
+          layout={{ ...composerLayout, borderWidth: 1 }}
+        >
+          {composerContent}
+        </View>
+      )}
     </View>
   );
 }
